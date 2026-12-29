@@ -1,0 +1,86 @@
+@startuml fig-3-21-er-overview
+!include _style.iuml
+hide circle
+hide stereotype
+hide empty members
+left to right direction
+
+skinparam class {
+  AttributeFontSize 10
+}
+
+class "identity" as identity {
+  users
+  refresh_tokens
+  registration_keys
+  companies
+  memberships
+  roles
+}
+class "core" as core {
+  companies
+  business_partners
+  articles
+  units_of_measure
+  vat_rates
+  outbox_messages
+}
+class "warehouse" as warehouse {
+  articles
+  warehouses
+  stock_documents
+  stock_document_lines
+  stock_items, stock_movements
+  lots, lot_balances
+  serial_numbers
+  command_log
+  number_series, number_counters
+  outbox_messages
+}
+class "purchasing" as purchasing {
+  suppliers
+  articles
+  purchase_orders
+  purchase_order_lines
+  goods_receipts
+  goods_receipt_lines
+  supplier_invoices
+  supplier_invoice_lines
+  supplier_invoice_vat_totals
+  number_series, number_counters
+  outbox_messages
+}
+class "sales" as sales {
+  customers
+  articles
+  offers, offer_lines
+  sales_orders, sales_order_lines
+  delivery_notes
+  delivery_note_lines
+  sales_invoices
+  sales_invoice_lines
+  sales_invoice_vat_totals
+  credit_notes
+  credit_note_lines
+  credit_note_vat_totals
+  number_series, number_counters
+  outbox_messages
+}
+
+core .[$ACCENT].> identity : companies -> companies\n(CompanyCreated/Updated)
+core .[$ACCENT].> warehouse : articles -> articles\n(ArticleCreated/Updated)
+core .[$ACCENT].> purchasing : articles -> articles,\nbusiness_partners -> suppliers
+core .[$ACCENT].> sales : articles -> articles,\nbusiness_partners -> customers
+purchasing ..> warehouse : goods_receipts.stock_document_id,\nwarehouse_id -> warehouses
+sales ..> warehouse : delivery_notes, credit_notes\n.stock_document_id,\nwarehouse_id -> warehouses
+
+note as Legend
+  One PostgreSQL database, one schema per
+  module; no foreign key crosses a schema.
+  Accent: a table copied from core by
+  integration events (same ids).
+  Black dotted: ids that refer to another
+  schema's rows (set from the Warehouse
+  command result or chosen by the user).
+end note
+@enduml

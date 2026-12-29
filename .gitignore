@@ -482,3 +482,13 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Environment files anywhere in the repo (root only ignored .env exactly)
+.env.*
+!.env.example
+
+# Local overrides with secrets
+appsettings.*.local.json
+docs/diagrams/_work/

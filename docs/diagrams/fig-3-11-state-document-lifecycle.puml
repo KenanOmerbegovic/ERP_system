@@ -1,0 +1,39 @@
+@startuml fig-3-11-state-document-lifecycle
+!include _style.iuml
+
+skinparam state<<accent>> {
+  BorderColor $ACCENT
+  FontColor $ACCENT
+}
+
+[*] --> Draft : POST (create)
+state Draft : number = null
+state Draft : PUT: UpdateDraft()
+state "Confirming" as Confirming <<accent>> : frozen; quantities\ncount as pending
+state Confirmed {
+  state Open : number assigned,\nimmutable
+  state Reversed : ReversedBy…Id set
+  [*] --> Open
+  Open --> Reversed : POST /storno [CanBeReversed]\n/ CreateStorno(): new document\nwith Reverses…Id and\nnegated lines
+}
+Draft --> [*] : DELETE\n(draft only)
+Draft --> Confirmed : POST /confirm\n/ Confirm()\n[orders, invoices,\nvalue-only credit notes,\nstock documents]
+Draft --> Confirming : POST /confirm\n/ BeginConfirmation()\n[GoodsReceipt, DeliveryNote,\nCreditNote with returns]
+Confirming --> Confirmed : Warehouse command OK\n/ CompleteConfirmation()
+Confirming --> Draft : Warehouse refused,\ne.g. Stock.Insufficient\n/ AbortConfirmation()
+Confirming --> Confirming : POST /confirm again\n(idempotent retry)
+
+note bottom of Confirmed
+  DocumentStatus: PurchaseOrder,
+  GoodsReceipt, SupplierInvoice,
+  SalesOrder, DeliveryNote,
+  SalesInvoice, CreditNote.
+  StockDocumentStatus (Warehouse)
+  has no Confirming state.
+  A storno is itself a Confirmed
+  document with negated quantities
+  and amounts (red storno).
+  Confirmed documents are never
+  edited (NFR-INT-01).
+end note
+@enduml

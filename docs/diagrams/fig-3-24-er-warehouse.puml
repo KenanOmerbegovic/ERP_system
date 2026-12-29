@@ -1,0 +1,134 @@
+@startuml fig-3-24-er-warehouse
+!include _style.iuml
+hide circle
+hide stereotype
+skinparam linetype ortho
+left to right direction
+skinparam class<<stub>> {
+  BorderColor $GREY
+  FontColor $GREY
+}
+
+entity "articles" as warehouse_articles {
+  * id : uuid <<PK>>
+  --
+  * code : varchar(50)
+  * is_active : bool
+  * is_goods : bool
+  * name : varchar(200)
+  * tracking : varchar(20)
+  * unit_of_measure_id : uuid
+}
+entity "command_log" as warehouse_command_log {
+  * id : uuid <<PK>>
+  --
+  document_id : uuid <<FK>>
+  * action : varchar(20)
+  payload_hash : varchar(64)
+  * source_document_id : uuid
+  * source_module : varchar(50)
+}
+entity "lot_balances" as warehouse_lot_balances {
+  * id : uuid <<PK>>
+  --
+  * lot_id : uuid <<FK>>
+  * warehouse_id : uuid <<FK>>
+  * article_id : uuid
+  * quantity : numeric(18,4)
+}
+entity "lots" as warehouse_lots {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  expiry_date : date
+  * number : varchar(50)
+}
+entity "serial_numbers" as warehouse_serial_numbers {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  warehouse_id : uuid <<FK>>
+  * number : varchar(100)
+}
+entity "stock_document_lines" as warehouse_stock_document_lines {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  * document_id : uuid <<FK>>
+  * line_number : int
+  lot_expiry_date : date
+  lot_number : varchar(50)
+  * price_difference : numeric(18,2)
+  * quantity : numeric(18,4)
+  * serial_numbers : text[]
+  unit_cost : numeric(18,4)
+  value : numeric(18,2)
+}
+entity "stock_documents" as warehouse_stock_documents {
+  * id : uuid <<PK>>
+  --
+  reverses_document_id : uuid <<FK>>
+  source_warehouse_id : uuid <<FK>>
+  target_warehouse_id : uuid <<FK>>
+  confirmed_at : timestamptz
+  * created_at : timestamptz
+  * document_date : date
+  note : varchar(500)
+  number : varchar(50)
+  reversed_by_document_id : uuid
+  source_document_id : uuid
+  source_module : varchar(50)
+  * status : varchar(20)
+  * type : varchar(20)
+}
+entity "stock_items" as warehouse_stock_items {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  * warehouse_id : uuid <<FK>>
+  * quantity : numeric(18,4)
+  * value : numeric(18,2)
+}
+entity "stock_movements" as warehouse_stock_movements {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  * document_id : uuid <<FK>>
+  * document_line_id : uuid <<FK>>
+  lot_id : uuid <<FK>>
+  * warehouse_id : uuid <<FK>>
+  * document_date : date
+  * posted_at : timestamptz
+  * quantity : numeric(18,4)
+  * value : numeric(18,2)
+}
+entity "warehouses" as warehouse_warehouses {
+  * id : uuid <<PK>>
+  --
+  * code : varchar(50)
+  * is_active : bool
+  * name : varchar(200)
+}
+warehouse_stock_documents |o--o{ warehouse_command_log
+warehouse_articles ||--o{ warehouse_lots
+warehouse_lots ||--o{ warehouse_lot_balances
+warehouse_warehouses ||--o{ warehouse_lot_balances
+warehouse_articles ||--o{ warehouse_serial_numbers
+warehouse_warehouses |o--o{ warehouse_serial_numbers
+warehouse_articles ||--o{ warehouse_stock_items
+warehouse_warehouses ||--o{ warehouse_stock_items
+warehouse_articles ||--o{ warehouse_stock_movements
+warehouse_stock_documents ||--o{ warehouse_stock_movements
+warehouse_stock_document_lines ||--o{ warehouse_stock_movements
+warehouse_lots |o--o{ warehouse_stock_movements
+warehouse_warehouses ||--o{ warehouse_stock_movements
+warehouse_stock_documents |o--o{ warehouse_stock_documents
+warehouse_warehouses |o--o{ warehouse_stock_documents
+warehouse_warehouses |o--o{ warehouse_stock_documents
+warehouse_articles ||--o{ warehouse_stock_document_lines
+warehouse_stock_documents ||--o{ warehouse_stock_document_lines
+
+legend bottom left
+  Schema warehouse (EF Core model snapshot). * = NOT NULL. company_id (NOT NULL) is omitted where it is not a foreign key.
+endlegend
+@enduml

@@ -1,0 +1,108 @@
+@startuml fig-3-25-er-purchasing-orders
+!include _style.iuml
+hide circle
+hide stereotype
+skinparam linetype ortho
+left to right direction
+skinparam class<<stub>> {
+  BorderColor $GREY
+  FontColor $GREY
+}
+
+entity "suppliers" as purchasing_suppliers {
+  * id : uuid <<PK>>
+  --
+  * code : varchar(50)
+  * is_active : bool
+  * is_supplier : bool
+  * name : varchar(200)
+  tax_id : varchar(20)
+  vat_number : varchar(20)
+}
+entity "articles" as purchasing_articles {
+  * id : uuid <<PK>>
+  --
+  * code : varchar(50)
+  default_vat_code : varchar(20)
+  * is_active : bool
+  * is_goods : bool
+  * name : varchar(200)
+  * tracking : varchar(20)
+}
+entity "purchase_orders" as purchasing_purchase_orders {
+  * id : uuid <<PK>>
+  --
+  reverses_order_id : uuid <<FK>>
+  * supplier_id : uuid <<FK>>
+  confirmed_at : timestamptz
+  * created_at : timestamptz
+  expected_date : date
+  note : varchar(500)
+  number : varchar(50)
+  * order_date : date
+  reversed_by_order_id : uuid
+  * status : varchar(20)
+  warehouse_id : uuid
+}
+entity "purchase_order_lines" as purchasing_purchase_order_lines {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  * order_id : uuid <<FK>>
+  * invoiced_quantity : numeric(18,4)
+  * line_number : int
+  * quantity : numeric(18,4)
+  * received_quantity : numeric(18,4)
+  * unit_price : numeric(18,4)
+  * vat_code : varchar(20)
+}
+entity "goods_receipts" as purchasing_goods_receipts {
+  * id : uuid <<PK>>
+  --
+  * purchase_order_id : uuid <<FK>>
+  reverses_receipt_id : uuid <<FK>>
+  * supplier_id : uuid <<FK>>
+  confirmed_at : timestamptz
+  * created_at : timestamptz
+  note : varchar(500)
+  number : varchar(50)
+  * receipt_date : date
+  reversed_by_receipt_id : uuid
+  * status : varchar(20)
+  stock_document_id : uuid
+  stock_document_number : varchar(50)
+  * warehouse_id : uuid
+}
+entity "goods_receipt_lines" as purchasing_goods_receipt_lines {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  * order_line_id : uuid <<FK>>
+  * receipt_id : uuid <<FK>>
+  * invoiced_quantity : numeric(18,4)
+  * line_number : int
+  lot_expiry_date : date
+  lot_number : varchar(50)
+  * quantity : numeric(18,4)
+  * serial_numbers : text[]
+  * unit_cost : numeric(18,4)
+  value : numeric(18,2)
+}
+purchasing_purchase_orders |o--o{ purchasing_purchase_orders
+purchasing_suppliers ||--o{ purchasing_purchase_orders
+purchasing_articles ||--o{ purchasing_purchase_order_lines
+purchasing_purchase_orders ||--o{ purchasing_purchase_order_lines
+purchasing_purchase_orders ||--o{ purchasing_goods_receipts
+purchasing_goods_receipts |o--o{ purchasing_goods_receipts
+purchasing_suppliers ||--o{ purchasing_goods_receipts
+purchasing_articles ||--o{ purchasing_goods_receipt_lines
+purchasing_purchase_order_lines ||--o{ purchasing_goods_receipt_lines
+purchasing_goods_receipts ||--o{ purchasing_goods_receipt_lines
+
+note as Legend
+  Schema purchasing (EF Core model
+  snapshot). * = NOT NULL.
+  company_id (NOT NULL) is omitted
+  where it is not a foreign key.
+end note
+@enduml

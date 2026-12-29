@@ -1,0 +1,78 @@
+@startuml fig-3-23-er-core
+!include _style.iuml
+hide circle
+hide stereotype
+skinparam linetype ortho
+left to right direction
+skinparam class<<stub>> {
+  BorderColor $GREY
+  FontColor $GREY
+}
+
+entity "articles" as core_articles {
+  * id : uuid <<PK>>
+  --
+  * company_id : uuid <<FK>>
+  * unit_of_measure_id : uuid <<FK>>
+  * code : varchar(50)
+  default_vat_code : varchar(20)
+  * is_active : bool
+  * name : varchar(200)
+  * tracking_type : varchar(20)
+  * type : varchar(20)
+}
+entity "business_partners" as core_business_partners {
+  * id : uuid <<PK>>
+  --
+  * company_id : uuid <<FK>>
+  address : varchar(200)
+  city : varchar(100)
+  * code : varchar(50)
+  * country_code : char(2)
+  * is_active : bool
+  * is_customer : bool
+  * is_supplier : bool
+  * name : varchar(200)
+  postal_code : varchar(20)
+  tax_id : varchar(20)
+  vat_number : varchar(20)
+}
+entity "companies" as core_companies {
+  * id : uuid <<PK>>
+  --
+  * address : varchar(200)
+  * city : varchar(100)
+  * name : varchar(200)
+  * postal_code : varchar(20)
+  * tax_id : varchar(20)
+  vat_number : varchar(20)
+}
+entity "units_of_measure" as core_units_of_measure {
+  * id : uuid <<PK>>
+  --
+  * company_id : uuid <<FK>>
+  * code : varchar(10)
+  * name : varchar(50)
+}
+entity "vat_rates" as core_vat_rates {
+  * id : uuid <<PK>>
+  --
+  * company_id : uuid <<FK>>
+  * code : varchar(20)
+  * name : varchar(50)
+  * rate : numeric(5,4)
+  * valid_from : date
+}
+core_companies ||--o{ core_articles
+core_units_of_measure ||--o{ core_articles
+core_companies ||--o{ core_business_partners
+core_companies ||--o{ core_units_of_measure
+core_companies ||--o{ core_vat_rates
+
+note as Legend
+  Schema core (EF Core model
+  snapshot). * = NOT NULL.
+  company_id (NOT NULL) is omitted
+  where it is not a foreign key.
+end note
+@enduml

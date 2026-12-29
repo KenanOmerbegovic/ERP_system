@@ -1,0 +1,99 @@
+@startuml fig-3-13-class-core
+!include _style.iuml
+
+package "Erp.SharedKernel" {
+  abstract class "Entity<TId>" as Entity {
+    +Id : TId
+    +CompanyId : CompanyId
+  }
+  abstract class "AggregateRoot<TId>" as AggregateRoot
+  class CompanyId <<value>> {
+    +Value : Guid
+  }
+  Entity <|-- AggregateRoot
+  Entity ..> CompanyId
+}
+
+package "Erp.Modules.Core.Domain" {
+  class Company <<aggregate>> {
+    +Name : string
+    +TaxId : string
+    +VatNumber : string?
+    +Address, PostalCode, City : string
+  }
+  class BusinessPartner <<aggregate>> {
+    +Code : string
+    +Name : string
+    +TaxId : string?
+    +VatNumber : string?
+    +CountryCode : string
+    +IsCustomer : bool
+    +IsSupplier : bool
+    +IsActive : bool
+  }
+  class Article <<aggregate>> {
+    +Code : string
+    +Name : string
+    +Type : ArticleType
+    +TrackingType : TrackingType
+    +UnitOfMeasureId : Guid
+    +DefaultVatCode : string?
+    +IsActive : bool
+  }
+  class UnitOfMeasure <<aggregate>> {
+    +Code : string
+    +Name : string
+  }
+  class VatRate <<aggregate>> {
+    +Code : string
+    +Name : string
+    +Rate : decimal
+    +ValidFrom : DateOnly
+  }
+  enum ArticleType {
+    Goods
+    Service
+  }
+  enum TrackingType {
+    None
+    Lot
+    Serial
+  }
+}
+
+package "Erp.Modules.Core.Contracts" {
+  interface IVatRateLookup <<contract>>
+  interface IVatCalculator <<contract>>
+}
+package "Erp.Modules.Core.Application" {
+  interface ITaxIdentifierRules <<contract>>
+}
+
+AggregateRoot <|-- Company
+note left of AggregateRoot
+  Every «aggregate»
+  derives from it;
+  only Company's
+  link is drawn.
+end note
+
+Company "1" -- "*" BusinessPartner
+Company "1" -- "*" Article
+Company "1" -- "*" UnitOfMeasure
+Company "1" -- "*" VatRate
+Article "*" --> "1" UnitOfMeasure
+Article ..> VatRate : DefaultVatCode\n(by code, effective-dated)
+Article --> ArticleType
+Article --> TrackingType
+IVatRateLookup .up.> VatRate : reads
+IVatCalculator ..> IVatRateLookup : rates for\ndocument date
+ITaxIdentifierRules .up.> BusinessPartner : checks JIB /\nPDV number
+UnitOfMeasure -[hidden]down- IVatCalculator
+TrackingType -[hidden]down- ITaxIdentifierRules
+
+note bottom of ITaxIdentifierRules
+  Implemented in
+  Erp.Localization.BiH,
+  like IVatCalculator.
+end note
+@enduml

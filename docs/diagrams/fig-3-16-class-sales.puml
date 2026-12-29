@@ -1,0 +1,136 @@
+@startuml fig-3-16-class-sales
+!include _style.iuml
+skinparam nodesep 14
+
+left to right direction
+
+class CustomerReference {
+  +Code : string
+  +Name : string
+  +IsCustomer : bool
+}
+class ArticleReference {
+  +Code : string
+  +IsService : bool
+  +Tracking : TrackingType
+}
+class Offer <<aggregate>> {
+  +Status : OfferStatus
+  +Number : string?
+  +OfferDate : DateOnly
+  +ValidUntil : DateOnly?
+  +SalesOrderId : Guid?
+  --
+  +Send()
+  +Accept()
+  +Reject()
+}
+class OfferLine {
+  +IsService : bool
+  +Quantity : decimal
+  +UnitPrice : decimal
+  +VatCode : string
+}
+class SalesOrder <<aggregate>> {
+  +Status : DocumentStatus
+  +Number : string?
+  +OrderDate : DateOnly
+  +WarehouseId : Guid?
+  +ReversesOrderId : Guid?
+  --
+  +Confirm()
+  +CreateStorno()
+}
+class SalesOrderLine {
+  +IsService : bool
+  +Quantity : decimal
+  +UnitPrice : decimal
+  +VatCode : string
+  +DeliveredQuantity : decimal
+  +InvoicedQuantity : decimal
+}
+class DeliveryNote <<aggregate>> {
+  +Status : DocumentStatus
+  +Number : string?
+  +DeliveryDate : DateOnly
+  +WarehouseId : Guid
+  +StockDocumentId : Guid?
+  +ReversesDeliveryNoteId : Guid?
+  --
+  +BeginConfirmation()
+  +CompleteConfirmation()
+  +AbortConfirmation()
+}
+class DeliveryNoteLine {
+  +Quantity : decimal
+  +CostValue : decimal?
+  +InvoicedQuantity : decimal
+  +LotNumber : string?
+}
+class SalesInvoice <<aggregate>> {
+  +Status : DocumentStatus
+  +Number : string?
+  +InvoiceDate : DateOnly
+  +DueDate : DateOnly
+  +NetAmount : decimal
+  +VatAmount : decimal
+  +GrossAmount : decimal
+  --
+  +Confirm()
+  +CreateStorno()
+}
+class SalesInvoiceLine {
+  +IsService : bool
+  +Quantity : decimal
+  +UnitPrice : decimal
+  +VatRate : decimal
+  +VatAmount : decimal
+  +CreditedAmount : decimal
+  +ReturnedQuantity : decimal
+}
+class SalesInvoiceVatTotal {
+  +VatCode : string
+  +Base : decimal
+  +VatAmount : decimal
+}
+class CreditNote <<aggregate>> {
+  +Status : DocumentStatus
+  +Number : string?
+  +CreditNoteDate : DateOnly
+  +VatDate : DateOnly
+  +WarehouseId : Guid?
+  +GrossAmount : decimal
+}
+class CreditNoteLine {
+  +Kind : CreditKind
+  +Quantity : decimal
+  +NetAmount : decimal
+  +ReturnUnitCost : decimal
+}
+Offer "*" --> "1" CustomerReference
+Offer "1" *-- "1..*" OfferLine
+Offer "0..1" --> "0..1" SalesOrder : accepted as
+SalesOrder "*" --> "1" CustomerReference
+SalesOrder "1" *-- "1..*" SalesOrderLine
+SalesOrderLine "*" --> "1" ArticleReference
+DeliveryNote "*" --> "1" SalesOrder
+DeliveryNote "1" *-- "1..*" DeliveryNoteLine
+DeliveryNoteLine "*" --> "1" SalesOrderLine
+SalesInvoice "*" --> "1" SalesOrder
+SalesInvoice "1" *-- "1..*" SalesInvoiceLine
+SalesInvoice "1" *-- "*" SalesInvoiceVatTotal
+SalesInvoiceLine "*" --> "1" SalesOrderLine
+SalesInvoiceLine "*" --> "0..1" DeliveryNoteLine : goods only
+CreditNote "*" --> "1" SalesInvoice
+CreditNote "1" *-- "1..*" CreditNoteLine
+CreditNoteLine "*" --> "1" SalesInvoiceLine
+
+note top of CreditNote
+  Kind: Return (goods back into a
+  warehouse via ReceiveAsync) or
+  ValueReduction (amount only).
+  DocumentStatus: Draft, Confirming,
+  Confirmed. OfferStatus: Draft,
+  Sent, Accepted, Rejected.
+end note
+@enduml

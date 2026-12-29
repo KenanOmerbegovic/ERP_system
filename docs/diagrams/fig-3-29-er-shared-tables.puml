@@ -1,0 +1,54 @@
+@startuml fig-3-29-er-shared-tables
+!include _style.iuml
+hide circle
+hide stereotype
+
+entity "outbox_messages" as outbox {
+  * id : uuid <<PK>>
+  --
+  * type : varchar(500)
+  * content : jsonb
+  * occurred_at : timestamptz
+  processed_at : timestamptz
+  * attempts : int
+  last_error : text
+}
+entity "number_series" as series {
+  * id : uuid <<PK>>
+  --
+  * document_type : varchar(20)
+  * valid_from : date
+  * prefix : varchar(20)
+  * padding : int
+}
+entity "number_counters" as counters {
+  * company_id : uuid <<PK>>
+  * document_type : varchar(20) <<PK>>
+  * year : int <<PK>>
+  --
+  * last_number : int
+}
+outbox -[hidden]right- series
+series -[hidden]right- counters
+
+note bottom of outbox
+  In core, warehouse,
+  purchasing and sales.
+  Written in the same
+  transaction as the
+  document; delivered by
+  OutboxProcessor.
+end note
+note bottom of series
+  In warehouse, purchasing
+  and sales: effective-dated
+  prefix and padding per
+  document type.
+end note
+note bottom of counters
+  In warehouse, purchasing
+  and sales: gapless number
+  per company, document
+  type and year.
+end note
+@enduml

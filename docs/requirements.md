@@ -24,8 +24,12 @@ When a requirement changes, update it here and in the thesis, and note the reaso
 | HR user | Manages employees | Employee records, attendance, payroll |
 | Manager | Oversees the business | Dashboards, reports, questions to the AI assistant |
 | AI assistant (system actor) | Answers questions on behalf of a user | Retrieves data within that user's permissions and generates answers |
+| Platform operator | Runs the platform; not a member of any company | Issues registration keys for new companies (`issue-registration-key`) |
 
-> Actor names must match the roles defined in the Identity module. [Verify and align.]
+> Roles are configured per company: a role is a named set of permission codes, and only the Administrator role
+> (all permissions, read-only) is built in. The actors above are typical roles, not fixed ones. The seeder creates
+> these roles: Knjigovođa = Accountant, Komercijalista = Sales user, Nabavljač = Purchasing user,
+> Skladištar = Warehouse user.
 
 ## Functional requirements
 
@@ -33,14 +37,15 @@ When a requirement changes, update it here and in the thesis, and note the reaso
 
 | ID | Requirement | Priority | Status |
 | --- | --- | --- | --- |
-| FR-ACC-01 | The system shall allow users to log in with an email address and password. | High | Planned |
-| FR-ACC-02 | The system shall allow an administrator to create users and assign roles to them. | High | Planned |
-| FR-ACC-03 | The system shall restrict access to each module according to the user's permissions. | High | Planned |
-| FR-ACC-04 | The system shall keep users logged in through refresh tokens until they log out or the session expires. | Medium | Planned |
-| FR-MD-01 | The system shall allow an administrator to manage company data. | High | Planned |
-| FR-MD-02 | The system shall allow users to create, edit and search business partners (customers and suppliers). | High | Planned |
-| FR-MD-03 | The system shall validate the format of a business partner's tax identification number (JIB). | Medium | Planned |
-| FR-MD-04 | The system shall allow users to manage articles and units of measure. | High | Planned |
+| FR-ACC-01 | The system shall allow users to log in with an email address and password. | High | Implemented |
+| FR-ACC-02 | The system shall allow an administrator to create users and assign roles to them. | High | Implemented |
+| FR-ACC-03 | The system shall restrict access to each module according to the user's permissions. | High | Implemented |
+| FR-ACC-04 | The system shall keep users logged in through refresh tokens until they log out or the session expires. | Medium | Implemented |
+| FR-ACC-05 | The system shall allow a new company to register only with a valid registration key. | High | Implemented |
+| FR-MD-01 | The system shall allow an administrator to manage company data. | High | Implemented |
+| FR-MD-02 | The system shall allow users to create, edit and search business partners (customers and suppliers). | High | Implemented |
+| FR-MD-03 | The system shall validate the format of a business partner's tax identification number (JIB). | Medium | Implemented |
+| FR-MD-04 | The system shall allow users to manage articles and units of measure. | High | Implemented |
 
 ### Sales
 
@@ -57,7 +62,7 @@ When a requirement changes, update it here and in the thesis, and note the reaso
 | ID | Requirement | Priority | Status |
 | --- | --- | --- | --- |
 | FR-PUR-01 | The system shall allow a purchasing user to create purchase orders for suppliers. | High | Implemented |
-| FR-PUR-02 | The system shall allow recording supplier invoices linked to purchase orders. | High | Implemented |
+| FR-PUR-02 | The system shall allow recording supplier invoices linked to confirmed goods receipts. | High | Implemented |
 | FR-PUR-03 | The system shall suggest reordering when an article's stock falls below its minimum level. | Low | Planned |
 
 ### Warehouse
@@ -130,7 +135,7 @@ When a requirement changes, update it here and in the thesis, and note the reaso
 | ID | Requirement | Priority | Status |
 | --- | --- | --- | --- |
 | FR-GEN-01 | The system shall generate simulated business data for a configurable period through the application's own business logic. | High | Planned |
-| FR-GEN-02 | The system shall reproduce the generated data exactly from a fixed seed. | High | Planned |
+| FR-GEN-02 | The system shall reproduce the generated data exactly from a fixed seed. | High | Implemented |
 | FR-GEN-03 | The system shall verify the consistency of the generated data, including a balanced trial balance and consistent stock levels. | High | Planned |
 | FR-EVA-01 | The system shall run a defined set of test questions against each configured model and compare the answers with the known correct answers. | High | Planned |
 | FR-EVA-02 | The system shall record accuracy, response time and cost per question for each model. | High | Planned |
@@ -140,19 +145,19 @@ When a requirement changes, update it here and in the thesis, and note the reaso
 | ID | Category | Requirement | Priority | Status |
 | --- | --- | --- | --- | --- |
 | NFR-SEC-01 | Security | All communication between the clients and the API shall be encrypted using HTTPS. | High | Planned |
-| NFR-SEC-02 | Security | Passwords shall be stored only as secure hashes, never in plain text. | High | Planned |
-| NFR-SEC-03 | Security | Access tokens shall expire after [15] minutes, and refresh tokens shall be replaced each time they are used. | High | Planned |
-| NFR-SEC-04 | Security | Login attempts shall be rate-limited to prevent brute-force attacks. | Medium | Planned |
-| NFR-SEC-05 | Security | Secret keys shall never be stored in the source code repository. | High | Planned |
+| NFR-SEC-02 | Security | Passwords shall be stored only as secure hashes, never in plain text. | High | Implemented |
+| NFR-SEC-03 | Security | Access tokens shall expire after 15 minutes and refresh tokens after 14 days, and refresh tokens shall be replaced each time they are used. | High | Implemented |
+| NFR-SEC-04 | Security | Login attempts shall be rate-limited to prevent brute-force attacks. | Medium | Implemented |
+| NFR-SEC-05 | Security | Secret keys shall never be stored in the source code repository. | High | Implemented |
 | NFR-PRI-01 | Privacy | When a locally hosted model is used, no business data shall leave the company's infrastructure. | High | Planned |
-| NFR-INT-01 | Data integrity | Confirmed documents shall be immutable; corrections shall be made by reversal. | High | In progress |
+| NFR-INT-01 | Data integrity | Confirmed documents shall be immutable; corrections shall be made by reversal. | High | Implemented |
 | NFR-INT-02 | Data integrity | Total debits shall equal total credits in the general ledger at all times. | High | Planned |
 | NFR-PER-01 | Performance | List views shall load within [2] seconds for up to [10,000] records. | Medium | Planned |
 | NFR-PER-02 | Performance | The response time of the AI assistant shall be measured and reported for each model. | High | Planned |
 | NFR-USA-01 | Usability | The user interface shall be available in Bosnian and English. | Medium | Planned |
 | NFR-USA-02 | Usability | The user interface shall adapt to different screen sizes. | Medium | Planned |
 | NFR-POR-01 | Portability | The client shall run as a web application in current browsers and as a desktop application on Windows, macOS and Linux. | High | Planned |
-| NFR-MNT-01 | Maintainability | Modules shall communicate only through defined contracts and events, enforced by automated architecture tests. | High | Planned |
+| NFR-MNT-01 | Maintainability | Modules shall communicate only through defined contracts and events, enforced by automated architecture tests. | High | Implemented |
 | NFR-MNT-02 | Maintainability | Every change shall be built and tested automatically before it is merged. | Medium | Planned |
-| NFR-MNT-03 | Maintainability | Country-specific tax and payroll rules shall be isolated in a separate localization layer. | Medium | Planned |
-| NFR-REL-01 | Reliability | Integration events between modules shall not be lost if a module fails temporarily. | Medium | Planned |
+| NFR-MNT-03 | Maintainability | Country-specific tax and payroll rules shall be isolated in a separate localization layer. | Medium | Implemented |
+| NFR-REL-01 | Reliability | Integration events between modules shall not be lost if a module fails temporarily. | Medium | Implemented |

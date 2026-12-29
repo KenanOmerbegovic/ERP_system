@@ -1,0 +1,43 @@
+@startuml fig-3-17-seq-login
+!include _style.iuml
+
+autonumber "<b>0."
+hide footbox
+
+actor User
+participant "Client\n(auth store)" as Client
+participant "TokenStorage\n(src/platform)" as Storage
+participant "AuthEndpoints\n/api/auth" as Auth
+participant "LoginHandler\n+ SessionIssuer" as Handler
+database "identity.users,\nrefresh_tokens" as Db
+
+User -> Client : email, password
+Client -> Auth : POST /api/auth/login\n{email, password,\ntokenDelivery}
+note right of Auth : rate limit\n"identity-auth":\n10 / min per IP
+Auth -> Handler : Login
+Handler -> Db : find user by\nnormalized email
+alt unknown user or locked out
+  Auth --> Client : 401 Auth.InvalidCredentials\nor Auth.LockedOut
+else wrong password
+  Handler -> Db : RecordFailedLogin()\n(locked after 5)
+  Auth --> Client : 401 Auth.InvalidCredentials
+else password verified
+  Handler -> Db : insert RefreshToken\n(new FamilyId, hash,\n14 days)
+  Handler --> Auth : JWT access token\n(sub = user id, 15 min)\n+ refresh token
+  Auth --> Client : 200 AuthResponse
+  note right of Client
+    Web: refresh token in an
+    httpOnly, Secure, SameSite=
+    Strict cookie on /api/auth.
+    Electron: in the body.
+  end note
+  Client -> Storage : save(response)
+  note left of Client
+    Access token
+    in memory only
+  end note
+end
+
+Client -> Auth : GET /api/companies/{id}/…\nAuthorization: Bearer
+note right of Auth : permissions checked\nagainst the database\non every request
+@enduml

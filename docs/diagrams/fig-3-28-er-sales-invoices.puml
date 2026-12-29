@@ -1,0 +1,146 @@
+@startuml fig-3-28-er-sales-invoices
+!include _style.iuml
+hide circle
+hide stereotype
+skinparam linetype ortho
+skinparam class<<stub>> {
+  BorderColor $GREY
+  FontColor $GREY
+}
+
+entity "sales_invoices" as sales_sales_invoices {
+  * id : uuid <<PK>>
+  --
+  * customer_id : uuid <<FK>>
+  reverses_invoice_id : uuid <<FK>>
+  * sales_order_id : uuid <<FK>>
+  confirmed_at : timestamptz
+  * created_at : timestamptz
+  * due_date : date
+  * gross_amount : numeric(18,2)
+  * invoice_date : date
+  * net_amount : numeric(18,2)
+  note : varchar(500)
+  number : varchar(50)
+  reversed_by_invoice_id : uuid
+  * status : varchar(20)
+  * vat_amount : numeric(18,2)
+}
+entity "sales_invoice_lines" as sales_sales_invoice_lines {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  delivery_line_id : uuid <<FK>>
+  * invoice_id : uuid <<FK>>
+  * order_line_id : uuid <<FK>>
+  * credited_amount : numeric(18,2)
+  delivery_note_id : uuid
+  * is_service : bool
+  * line_number : int
+  * quantity : numeric(18,4)
+  * returned_quantity : numeric(18,4)
+  * unit_price : numeric(18,4)
+  * vat_amount : numeric(18,2)
+  * vat_code : varchar(20)
+  * vat_rate : numeric(5,4)
+}
+entity "sales_invoice_vat_totals" as sales_sales_invoice_vat_totals {
+  * id : uuid <<PK>>
+  --
+  * invoice_id : uuid <<FK>>
+  * base : numeric(18,2)
+  * rate : numeric(5,4)
+  * vat_amount : numeric(18,2)
+  * vat_code : varchar(20)
+}
+entity "credit_notes" as sales_credit_notes {
+  * id : uuid <<PK>>
+  --
+  * customer_id : uuid <<FK>>
+  * invoice_id : uuid <<FK>>
+  reverses_credit_note_id : uuid <<FK>>
+  * sales_order_id : uuid <<FK>>
+  confirmed_at : timestamptz
+  * created_at : timestamptz
+  * credit_note_date : date
+  * gross_amount : numeric(18,2)
+  * net_amount : numeric(18,2)
+  note : varchar(500)
+  number : varchar(50)
+  reversed_by_credit_note_id : uuid
+  * status : varchar(20)
+  stock_document_id : uuid
+  stock_document_number : varchar(50)
+  * vat_amount : numeric(18,2)
+  * vat_date : date
+  warehouse_id : uuid
+}
+entity "credit_note_lines" as sales_credit_note_lines {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  * credit_note_id : uuid <<FK>>
+  * invoice_line_id : uuid <<FK>>
+  * kind : varchar(20)
+  * line_number : int
+  lot_number : varchar(50)
+  * net_amount : numeric(18,2)
+  * quantity : numeric(18,4)
+  * return_unit_cost : numeric(18,4)
+  returned_cost_value : numeric(18,2)
+  * serial_numbers : text[]
+  * unit_price : numeric(18,4)
+  * vat_amount : numeric(18,2)
+  * vat_code : varchar(20)
+  * vat_rate : numeric(5,4)
+}
+entity "credit_note_vat_totals" as sales_credit_note_vat_totals {
+  * id : uuid <<PK>>
+  --
+  * credit_note_id : uuid <<FK>>
+  * base : numeric(18,2)
+  * rate : numeric(5,4)
+  * vat_amount : numeric(18,2)
+  * vat_code : varchar(20)
+}
+entity "articles" as sales_articles <<stub>> {
+  * id : uuid <<PK>>
+}
+entity "customers" as sales_customers <<stub>> {
+  * id : uuid <<PK>>
+}
+entity "delivery_note_lines" as sales_delivery_note_lines <<stub>> {
+  * id : uuid <<PK>>
+}
+entity "sales_order_lines" as sales_sales_order_lines <<stub>> {
+  * id : uuid <<PK>>
+}
+entity "sales_orders" as sales_sales_orders <<stub>> {
+  * id : uuid <<PK>>
+}
+sales_customers ||--o{ sales_credit_notes
+sales_sales_invoices ||--o{ sales_credit_notes
+sales_credit_notes |o--o{ sales_credit_notes
+sales_sales_orders ||--o{ sales_credit_notes
+sales_articles ||--o{ sales_credit_note_lines
+sales_credit_notes ||--o{ sales_credit_note_lines
+sales_sales_invoice_lines ||--o{ sales_credit_note_lines
+sales_credit_notes ||--o{ sales_credit_note_vat_totals
+sales_customers ||--o{ sales_sales_invoices
+sales_sales_invoices |o--o{ sales_sales_invoices
+sales_sales_orders ||--o{ sales_sales_invoices
+sales_articles ||--o{ sales_sales_invoice_lines
+sales_delivery_note_lines |o--o{ sales_sales_invoice_lines
+sales_sales_invoices ||--o{ sales_sales_invoice_lines
+sales_sales_order_lines ||--o{ sales_sales_invoice_lines
+sales_sales_invoices ||--o{ sales_sales_invoice_vat_totals
+
+note as Legend
+  Schema sales (EF Core model
+  snapshot). * = NOT NULL.
+  company_id (NOT NULL) is omitted
+  where it is not a foreign key.
+  Grey: drawn in full in the
+  other sales figure.
+end note
+@enduml

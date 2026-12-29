@@ -1,0 +1,42 @@
+@startuml fig-3-08-activity-purchasing-receipt
+!include _style.iuml
+
+|Purchasing user|
+start
+:Create purchase order
+(Draft) and confirm it
+(purchasing.orders.confirm);
+|Purchasing module|
+:Number the order,
+outbox: PurchaseOrderConfirmed;
+|Purchasing user|
+:Create goods receipt (Draft)
+for open lines (LOT / serial as
+tracked) and confirm it
+(purchasing.receipts.confirm);
+|Purchasing module|
+:Check open quantities,
+status Confirming,
+ReceiveAsync with key
+("purchasing", receipt id),
+unit cost = order price;
+|Warehouse module|
+if (Receipt valid?) then (no)
+  :Roll back, return the error,
+  e.g. SerialNumber.AlreadyInStock;
+  |Purchasing module|
+  :AbortConfirmation():
+  receipt back to Draft;
+  stop
+else (yes)
+  |Warehouse module|
+  :Receive, update the
+  weighted average cost,
+  outbox: StockReceived;
+  |Purchasing module|
+  :Number the receipt,
+  ReceivedQuantity,
+  outbox: GoodsReceived;
+  stop
+endif
+@enduml
