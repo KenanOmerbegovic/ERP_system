@@ -1,0 +1,37 @@
+@startuml fig-3-05-activity-sales-order
+!include _style.iuml
+
+|Sales user|
+start
+:Create offer (Draft)
+POST /offers;
+:Send offer: numbered, frozen
+(sales.offers.send);
+if (Customer decision?) then (rejected)
+  :Reject offer;
+  stop
+else (accepted)
+  :Accept offer
+  POST /offers/{id}/accept;
+endif
+|Sales module|
+:Offer -> Accepted,
+create draft sales order
+with the offer's lines;
+|Sales user|
+if (Order still needed?) then (no)
+  :Delete the draft order;
+  |Sales module|
+  :CancelAcceptance():
+  offer back to Sent;
+  stop
+else (yes)
+  |Sales user|
+  :Confirm sales order
+  (sales.orders.confirm);
+endif
+|Sales module|
+:Number the order,
+outbox: SalesOrderConfirmed;
+stop
+@enduml

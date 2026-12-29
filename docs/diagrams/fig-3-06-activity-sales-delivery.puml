@@ -1,0 +1,39 @@
+@startuml fig-3-06-activity-sales-delivery
+!include _style.iuml
+
+|Sales user|
+start
+:Create delivery note
+(Draft) for open order
+lines (repeated until
+the order is delivered);
+|Warehouse user|
+:Confirm delivery note
+(sales.deliveries.confirm);
+|Sales module|
+:Check open quantities,
+status Confirming,
+IssueAsync with key
+("sales", note id);
+|Warehouse module|
+if (Enough stock?) then (no)
+  :Roll back, return
+  <color:$ACCENT>**Stock.Insufficient**</color>;
+  |Sales module|
+  :AbortConfirmation():
+  note back to Draft,
+  409 with shortages;
+  stop
+else (yes)
+  |Warehouse module|
+  :Issue at weighted
+  average cost,
+  outbox: StockIssued;
+  |Sales module|
+  :Number the note,
+  cost per line,
+  DeliveredQuantity,
+  outbox: GoodsDelivered;
+  stop
+endif
+@enduml

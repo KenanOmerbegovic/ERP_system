@@ -1,0 +1,137 @@
+@startuml fig-3-27-er-sales-orders
+!include _style.iuml
+hide circle
+hide stereotype
+skinparam linetype ortho
+skinparam nodesep 12
+left to right direction
+skinparam class<<stub>> {
+  BorderColor $GREY
+  FontColor $GREY
+}
+
+entity "customers" as sales_customers {
+  * id : uuid <<PK>>
+  --
+  * code : varchar(50)
+  * is_active : bool
+  * is_customer : bool
+  * name : varchar(200)
+  tax_id : varchar(20)
+  vat_number : varchar(20)
+}
+entity "articles" as sales_articles {
+  * id : uuid <<PK>>
+  --
+  * code : varchar(50)
+  default_vat_code : varchar(20)
+  * is_active : bool
+  * is_service : bool
+  * name : varchar(200)
+  * tracking : varchar(20)
+}
+entity "offers" as sales_offers {
+  * id : uuid <<PK>>
+  --
+  * customer_id : uuid <<FK>>
+  * created_at : timestamptz
+  decided_at : timestamptz
+  note : varchar(500)
+  number : varchar(50)
+  * offer_date : date
+  sales_order_id : uuid
+  sent_at : timestamptz
+  * status : varchar(20)
+  valid_until : date
+}
+entity "offer_lines" as sales_offer_lines {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  * offer_id : uuid <<FK>>
+  * is_service : bool
+  * line_number : int
+  * quantity : numeric(18,4)
+  * unit_price : numeric(18,4)
+  * vat_code : varchar(20)
+}
+entity "sales_orders" as sales_sales_orders {
+  * id : uuid <<PK>>
+  --
+  * customer_id : uuid <<FK>>
+  offer_id : uuid <<FK>>
+  reverses_order_id : uuid <<FK>>
+  confirmed_at : timestamptz
+  * created_at : timestamptz
+  note : varchar(500)
+  number : varchar(50)
+  * order_date : date
+  reversed_by_order_id : uuid
+  * status : varchar(20)
+  warehouse_id : uuid
+}
+entity "sales_order_lines" as sales_sales_order_lines {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  * order_id : uuid <<FK>>
+  * delivered_quantity : numeric(18,4)
+  * invoiced_quantity : numeric(18,4)
+  * is_service : bool
+  * line_number : int
+  * quantity : numeric(18,4)
+  * unit_price : numeric(18,4)
+  * vat_code : varchar(20)
+}
+entity "delivery_notes" as sales_delivery_notes {
+  * id : uuid <<PK>>
+  --
+  * customer_id : uuid <<FK>>
+  reverses_delivery_note_id : uuid <<FK>>
+  * sales_order_id : uuid <<FK>>
+  confirmed_at : timestamptz
+  * created_at : timestamptz
+  * delivery_date : date
+  note : varchar(500)
+  number : varchar(50)
+  reversed_by_delivery_note_id : uuid
+  * status : varchar(20)
+  stock_document_id : uuid
+  stock_document_number : varchar(50)
+  * warehouse_id : uuid
+}
+entity "delivery_note_lines" as sales_delivery_note_lines {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  * delivery_note_id : uuid <<FK>>
+  * order_line_id : uuid <<FK>>
+  cost_value : numeric(18,2)
+  * invoiced_quantity : numeric(18,4)
+  * line_number : int
+  lot_number : varchar(50)
+  * quantity : numeric(18,4)
+  * serial_numbers : text[]
+}
+sales_customers ||--o{ sales_delivery_notes
+sales_delivery_notes |o--o{ sales_delivery_notes
+sales_sales_orders ||--o{ sales_delivery_notes
+sales_articles ||--o{ sales_delivery_note_lines
+sales_delivery_notes ||--o{ sales_delivery_note_lines
+sales_sales_order_lines ||--o{ sales_delivery_note_lines
+sales_customers ||--o{ sales_offers
+sales_articles ||--o{ sales_offer_lines
+sales_offers ||--o{ sales_offer_lines
+sales_customers ||--o{ sales_sales_orders
+sales_offers |o--o{ sales_sales_orders
+sales_sales_orders |o--o{ sales_sales_orders
+sales_articles ||--o{ sales_sales_order_lines
+sales_sales_orders ||--o{ sales_sales_order_lines
+
+note as Legend
+  Schema sales (EF Core model
+  snapshot). * = NOT NULL.
+  company_id (NOT NULL) is omitted
+  where it is not a foreign key.
+end note
+@enduml

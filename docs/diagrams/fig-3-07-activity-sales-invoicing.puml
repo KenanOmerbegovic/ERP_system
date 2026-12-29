@@ -1,0 +1,45 @@
+@startuml fig-3-07-activity-sales-invoicing
+!include _style.iuml
+
+|Sales user|
+start
+:Create invoice (Draft) from
+invoiceable lines: goods up to
+delivered - invoiced, services
+up to ordered - invoiced;
+|Accountant|
+:Confirm invoice
+(sales.invoices.confirm);
+|Sales module|
+:PDV per line via
+IVatCalculator, number,
+raise InvoicedQuantity,
+outbox: InvoiceIssued;
+|Sales user|
+if (Correction needed?) then (no)
+  stop
+else (yes)
+  :Create credit note (Draft)
+  on invoice lines: Return
+  or ValueReduction;
+endif
+|Accountant|
+:Confirm credit note
+(sales.creditnotes.confirm);
+|Sales module|
+if (Lines with Return?) then (yes)
+  :Status Confirming,
+  ReceiveAsync, key
+  ("sales", credit note id);
+  |Warehouse module|
+  :Receive goods at the
+  delivery's cost per unit,
+  outbox: StockReceived;
+  |Sales module|
+else (no)
+endif
+:Number the credit note,
+credit the invoice lines,
+outbox: CreditNoteIssued;
+stop
+@enduml

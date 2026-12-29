@@ -1,0 +1,83 @@
+@startuml fig-3-01-components
+!include _style.iuml
+
+component "Quasar client\n(web SPA / Electron)" as Client
+component "Erp.Api\n(host; references every module\nand Erp.Localization.BiH)" as Api
+database "PostgreSQL\none schema per module:\nidentity, core, warehouse,\npurchasing, sales" as Db
+
+component "Erp.Localization.BiH" as Localization
+component "Erp.Modules.Core" as Core
+
+component "Erp.Modules.Identity" as Identity
+component "Erp.Modules.Warehouse" as Warehouse
+component "Erp.Modules.Purchasing" as Purchasing
+component "Erp.Modules.Sales" as Sales
+component "Finance" <<planned>> as Finance
+
+package "Module contracts" as Contracts {
+  component "Erp.Modules.\nIdentity.Contracts\n(permission policies)" <<contracts>> as IdentityC
+  component "Erp.Modules.\nWarehouse.Contracts\n«interface»\nIStockDocumentCommands" <<contracts>> as WarehouseC
+  component "Erp.Modules.\nCore.Contracts\n«interface» IVatRateLookup,\nIVatCalculator" <<contracts>> as CoreC
+  component "Erp.Modules.\nPurchasing.Contracts" <<contracts>> as PurchasingC
+  component "Erp.Modules.\nSales.Contracts" <<contracts>> as SalesC
+}
+
+Client -right-> Api : HTTPS /api
+Api -right-> Db
+Api -[hidden]down-> Core
+Localization -right-> Core : implements ITaxIdentifierRules,\nIVatCalculator
+
+' Integration events (outbox), published by Core
+Core .[$ACCENT].> Identity : CompanyCreated/Updated
+Core .[$ACCENT].> Warehouse : Article*
+Core .[$ACCENT].> Purchasing : Article*,\nBusinessPartner*
+Core .[$ACCENT].> Sales : Article*,\nBusinessPartner*
+
+Identity -[hidden]right- Warehouse
+Warehouse -[hidden]right- Purchasing
+Purchasing -[hidden]right- Sales
+Sales -[hidden]right- Finance
+IdentityC -[hidden]right- WarehouseC
+WarehouseC -[hidden]right- CoreC
+CoreC -[hidden]right- PurchasingC
+PurchasingC -[hidden]right- SalesC
+
+' Own contracts
+Identity --> IdentityC
+Warehouse --> WarehouseC
+Purchasing --> PurchasingC
+Sales --> SalesC
+Core --> CoreC
+
+' Other modules' contracts
+Identity --> CoreC
+Warehouse --> CoreC
+Purchasing --> CoreC
+Sales --> CoreC
+CoreC <-right- PurchasingC
+CoreC <-right- SalesC
+
+' Synchronous, idempotent commands
+Purchasing -[$ACCENT,thickness=2]-> WarehouseC : ReceiveAsync,\nReverseAsync
+Sales -[$ACCENT,thickness=2]-> WarehouseC : IssueAsync,\nReceiveAsync,\nReverseAsync
+
+' Planned consumer of the document events
+Purchasing .[$GREY].> Finance : GoodsReceived,\nSupplierInvoiceRegistered
+Sales .[$GREY].> Finance : GoodsDelivered,\nInvoiceIssued,\nCreditNoteIssued
+
+note as Legend
+  Solid arrow: project reference.
+  Not drawn: every module also references
+  Erp.SharedKernel, Erp.Messaging and
+  Erp.Modules.Identity.Contracts; no module
+  references another module's implementation.
+
+  <color:$ACCENT>Thick accent arrow</color>: synchronous,
+  idempotent command through a contract.
+  <color:$ACCENT>Dotted accent arrow</color>: integration
+  event through the publisher's outbox
+  (Article* = ArticleCreated/Updated,
+  BusinessPartner* = BusinessPartnerCreated/Updated).
+  Grey dashed: planned.
+end note
+@enduml

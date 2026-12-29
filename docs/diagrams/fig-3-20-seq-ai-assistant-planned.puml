@@ -1,0 +1,37 @@
+@startuml fig-3-20-seq-ai-assistant-planned
+!include _style.iuml
+
+autonumber "<b>0."
+hide footbox
+
+actor "Manager\n(client)" as User
+participant "Erp.Api\n(authorization)" as Api
+participant "AI assistant\nmodule" as AI <<planned>>
+participant "Permitted\nretrieval" as Retrieval <<planned>>
+database "PostgreSQL\n(+ pgvector)" as Db
+participant "Model\nprovider" as Model <<planned>>
+database "Question\nlog" as Log <<planned>>
+
+User -> Api : question\n(Bearer token)
+Api -> Api : user, company,\npermissions
+Api -> AI : question +\npermissions
+AI -> Retrieval : find relevant data\n(FR-AI-03)
+Retrieval -> Db : only the company and\nreadable modules\n(FR-AI-02)
+Db --> Retrieval : rows, documents,\nsimilar chunks
+Retrieval --> AI : context
+alt nothing relevant found
+  AI --> User : "cannot answer from\nthe available data"\n(FR-AI-05)
+else context found
+  AI -> Model : question + context\n(cloud or local, chosen\nby configuration,\nFR-AI-04)
+  Model --> AI : answer
+  AI --> User : answer + sources
+end
+AI -> Log : question, model,\nanswer, response time\n(FR-AI-06, NFR-PER-02)
+
+note across
+  Planned. Only Erp.Api, its authorization and the PostgreSQL database
+  (pgvector image in docker-compose) exist today. With a local model no
+  business data leaves the company (NFR-PRI-01). Names are descriptive,
+  not class names.
+end note
+@enduml

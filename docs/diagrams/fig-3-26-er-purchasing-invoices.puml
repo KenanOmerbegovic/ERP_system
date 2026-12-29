@@ -1,0 +1,84 @@
+@startuml fig-3-26-er-purchasing-invoices
+!include _style.iuml
+hide circle
+hide stereotype
+skinparam linetype ortho
+left to right direction
+skinparam class<<stub>> {
+  BorderColor $GREY
+  FontColor $GREY
+}
+
+entity "supplier_invoices" as purchasing_supplier_invoices {
+  * id : uuid <<PK>>
+  --
+  * purchase_order_id : uuid <<FK>>
+  reverses_invoice_id : uuid <<FK>>
+  * supplier_id : uuid <<FK>>
+  confirmed_at : timestamptz
+  * created_at : timestamptz
+  * due_date : date
+  * gross_amount : numeric(18,2)
+  * invoice_date : date
+  * net_amount : numeric(18,2)
+  note : varchar(500)
+  number : varchar(50)
+  reversed_by_invoice_id : uuid
+  * status : varchar(20)
+  * supplier_invoice_number : varchar(50)
+  * vat_amount : numeric(18,2)
+}
+entity "supplier_invoice_lines" as purchasing_supplier_invoice_lines {
+  * id : uuid <<PK>>
+  --
+  * article_id : uuid <<FK>>
+  * invoice_id : uuid <<FK>>
+  * receipt_line_id : uuid <<FK>>
+  * line_number : int
+  * order_line_id : uuid
+  * quantity : numeric(18,4)
+  * receipt_id : uuid
+  * received_unit_cost : numeric(18,4)
+  * unit_price : numeric(18,4)
+  * vat_amount : numeric(18,2)
+  * vat_code : varchar(20)
+  * vat_rate : numeric(5,4)
+}
+entity "supplier_invoice_vat_totals" as purchasing_supplier_invoice_vat_totals {
+  * id : uuid <<PK>>
+  --
+  * invoice_id : uuid <<FK>>
+  * base : numeric(18,2)
+  * rate : numeric(5,4)
+  * vat_amount : numeric(18,2)
+  * vat_code : varchar(20)
+}
+entity "articles" as purchasing_articles <<stub>> {
+  * id : uuid <<PK>>
+}
+entity "goods_receipt_lines" as purchasing_goods_receipt_lines <<stub>> {
+  * id : uuid <<PK>>
+}
+entity "purchase_orders" as purchasing_purchase_orders <<stub>> {
+  * id : uuid <<PK>>
+}
+entity "suppliers" as purchasing_suppliers <<stub>> {
+  * id : uuid <<PK>>
+}
+purchasing_purchase_orders ||--o{ purchasing_supplier_invoices
+purchasing_supplier_invoices |o--o{ purchasing_supplier_invoices
+purchasing_suppliers ||--o{ purchasing_supplier_invoices
+purchasing_articles ||--o{ purchasing_supplier_invoice_lines
+purchasing_supplier_invoices ||--o{ purchasing_supplier_invoice_lines
+purchasing_goods_receipt_lines ||--o{ purchasing_supplier_invoice_lines
+purchasing_supplier_invoices ||--o{ purchasing_supplier_invoice_vat_totals
+
+note as Legend
+  Schema purchasing (EF Core model
+  snapshot). * = NOT NULL.
+  company_id (NOT NULL) is omitted
+  where it is not a foreign key.
+  Grey: drawn in full in the
+  other purchasing figure.
+end note
+@enduml

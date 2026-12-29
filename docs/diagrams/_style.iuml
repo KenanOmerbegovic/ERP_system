@@ -1,0 +1,164 @@
+' Shared style for all Chapter 3 figures.
+' Black, white and grey only, plus one accent colour (ACCENT) for the elements a figure is about.
+' Planned (not yet implemented) elements use the stereotype <<planned>>: grey text, dashed border.
+
+!$ACCENT = "#1F5F8B"
+!$GREY = "#808080"
+!$LIGHT = "#F2F2F2"
+
+skinparam shadowing false
+skinparam roundCorner 4
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam titleFontSize 13
+skinparam titleFontStyle bold
+skinparam noteFontSize 10
+skinparam legendFontSize 10
+skinparam legendBorderColor $GREY
+skinparam noteBackgroundColor #FFFFFF
+skinparam noteBorderColor $GREY
+skinparam ArrowColor #000000
+skinparam ArrowFontSize 10
+skinparam BackgroundColor #FFFFFF
+skinparam padding 2
+skinparam nodesep 20
+skinparam ranksep 30
+
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam component<<contracts>> {
+  BorderColor $ACCENT
+  FontColor $ACCENT
+  StereotypeFontColor $ACCENT
+}
+skinparam component<<planned>> {
+  BorderColor $GREY
+  FontColor $GREY
+  StereotypeFontColor $GREY
+  BorderStyle dashed
+}
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  FontStyle bold
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam rectangle<<planned>> {
+  BorderColor $GREY
+  FontColor $GREY
+  StereotypeFontColor $GREY
+  BorderStyle dashed
+}
+skinparam database {
+  BackgroundColor $LIGHT
+  BorderColor #000000
+}
+skinparam interface {
+  BackgroundColor #FFFFFF
+  BorderColor $ACCENT
+}
+
+skinparam actor {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam actor<<planned>> {
+  BorderColor $GREY
+  FontColor $GREY
+  StereotypeFontColor $GREY
+}
+skinparam actor<<system>> {
+  BorderColor $GREY
+  FontColor $GREY
+  StereotypeFontColor $GREY
+}
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+}
+skinparam usecase<<planned>> {
+  BackgroundColor #FFFFFF
+  BorderColor $GREY
+  FontColor $GREY
+  StereotypeFontColor $GREY
+  BorderStyle dashed
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  HeaderBackgroundColor $LIGHT
+  AttributeFontSize 10
+  StereotypeFontSize 10
+}
+skinparam class<<aggregate>> {
+  BorderColor $ACCENT
+  FontColor $ACCENT
+  StereotypeFontColor $ACCENT
+}
+skinparam class<<contract>> {
+  BorderColor $ACCENT
+  StereotypeFontColor $ACCENT
+}
+skinparam circledCharacterFontSize 9
+skinparam circledCharacterRadius 7
+hide empty members
+
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #000000
+}
+skinparam swimlane {
+  BorderColor #000000
+  TitleFontStyle bold
+}
+
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #000000
+  StartColor #000000
+  EndColor #000000
+}
+
+skinparam sequence {
+  LifeLineBorderColor $GREY
+  ParticipantBackgroundColor #FFFFFF
+  ParticipantBorderColor #000000
+  ActorBackgroundColor #FFFFFF
+  ActorBorderColor #000000
+  DatabaseBackgroundColor $LIGHT
+  BoxBackgroundColor #FFFFFF
+  BoxBorderColor $GREY
+  GroupBorderColor $GREY
+  GroupBackgroundColor $LIGHT
+  DividerBackgroundColor $LIGHT
+  DividerBorderColor $GREY
+}
+skinparam participant<<planned>> {
+  BorderColor $GREY
+  FontColor $GREY
+  StereotypeFontColor $GREY
+}
+
+' No colour in class icons and member markers; dotted package names are not nested.
+set separator none
+skinparam classAttributeIconSize 0
+skinparam stereotypeCBackgroundColor #FFFFFF
+skinparam stereotypeABackgroundColor #FFFFFF
+skinparam stereotypeIBackgroundColor #FFFFFF
+skinparam stereotypeEBackgroundColor #FFFFFF
+skinparam stereotypeCBorderColor #000000
+skinparam stereotypeABorderColor #000000
+skinparam stereotypeIBorderColor $ACCENT
+skinparam stereotypeEBorderColor #000000
+
+' Keep figures narrow enough for A4: wrap long messages, notes and activity texts.
+skinparam maxMessageSize 170
+skinparam wrapWidth 230

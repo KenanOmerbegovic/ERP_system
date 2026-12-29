@@ -1,0 +1,38 @@
+@startuml fig-3-02-use-cases-access
+!include _style.iuml
+
+left to right direction
+
+actor "Platform\noperator" as Operator
+actor "User" as User
+actor "Administrator" as Admin
+actor "Sales user" as SalesUser
+actor "Purchasing user" as PurchUser
+
+User <|-- Admin
+User <|-- SalesUser
+User <|-- PurchUser
+
+rectangle "Access and master data" {
+  usecase "Issue registration key\n(CLI: issue-registration-key)" as UC_Key
+  usecase "Register company with\nregistration key\n(FR-ACC-05)" as UC_Register
+  usecase "Log in, stay signed in,\nlog out (FR-ACC-01, 04)" as UC_Login
+  usecase "Change own password" as UC_Pwd
+  usecase "Manage company data\n(FR-MD-01)" as UC_Company
+  usecase "Create users, assign\nroles (FR-ACC-02)" as UC_Users
+  usecase "Manage articles, units of\nmeasure, VAT rates (FR-MD-04)" as UC_Articles
+  usecase "Manage business partners,\nJIB check (FR-MD-02, 03)" as UC_Partners
+}
+
+Operator --> UC_Key
+Admin --> UC_Register
+User --> UC_Login
+User --> UC_Pwd
+Admin --> UC_Company
+Admin --> UC_Users
+Admin --> UC_Articles
+SalesUser --> UC_Partners
+PurchUser --> UC_Partners
+
+note "The person who redeems the key\nbecomes the company's Administrator.\nWarehouse user and Accountant\nare Users too." as N1
+@enduml

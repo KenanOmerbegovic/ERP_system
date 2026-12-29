@@ -1,0 +1,21 @@
+@startuml fig-3-12-state-offer-lifecycle
+!include _style.iuml
+
+
+[*] --> Draft : POST /offers
+state Draft : PUT: UpdateDraft()
+state Sent : numbered, frozen
+state Accepted : SalesOrderId set
+state Rejected
+Draft --> [*] : DELETE
+Draft --> Sent : POST /send\n/ Send()
+Sent --> Accepted : POST /accept\n/ Accept(): creates\ndraft SalesOrder
+Sent --> Rejected : POST /reject\n/ Reject()
+Accepted --> Sent : draft SalesOrder\ndeleted\n/ CancelAcceptance()
+Rejected --> [*]
+
+note bottom of Rejected
+  OfferStatus. Offers post nothing,
+  so they have no storno.
+end note
+@enduml

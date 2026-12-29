@@ -1,0 +1,50 @@
+@startuml fig-3-19-seq-confirm-delivery-note
+!include _style.iuml
+
+autonumber "<b>0."
+hide footbox
+
+actor "Warehouse\nuser (client)" as User
+box "Sales module" #FFFFFF
+  participant "ConfirmDelivery-\nNoteHandler" as Handler
+  database "sales\nschema" as SalesDb
+end box
+box "Warehouse module" #FFFFFF
+  participant "<<contract>>\nIStockDocument-\nCommands" as Wh
+  database "warehouse\nschema" as WhDb
+end box
+participant "Outbox-\nProcessor" as Outbox
+
+User -> Handler : POST …/delivery-\nnotes/{id}/confirm
+group Transaction 1 (sales)
+  Handler -> SalesDb : lock note and order,\ncheck quantities,\nstatus Confirming
+end
+Handler -[$ACCENT]> Wh : IssueAsync, key\n("sales", note id)
+group Transaction 2 (warehouse)
+  Wh -> WhDb : claim key in\ncommand_log
+  alt key already completed (retry)
+    Wh --[$ACCENT]> Handler : same reference;\ncontinue at step 11
+  else not enough stock
+    Wh --[$ACCENT]> Handler : roll back, return\n<color:$ACCENT>Stock.Insufficient</color>
+  else enough stock
+    Wh -> WhDb : Issue at weighted\naverage cost,\noutbox: StockIssued
+    Wh --[$ACCENT]> Handler : StockDocument-\nReference
+  end
+end
+alt Stock.Insufficient
+  Handler -> SalesDb : transaction 3a:\nAbortConfirmation(),\nback to Draft
+  Handler --> User : 409 + shortages
+else stock issued
+  Handler -> SalesDb : transaction 3b: number,\ncost per line, Record-\nDelivered(), outbox:\nGoodsDelivered
+  Handler --> User : 204 No Content
+end
+
+... later ...
+Outbox -> SalesDb : read, dispatch,\nmark processed
+
+note across
+  No transaction spans the two modules. If the process stops between steps 3 and 11,
+  the note stays Confirming; confirming it again repeats IssueAsync with the same key,
+  which returns the recorded stock document, so stock moves only once.
+end note
+@enduml

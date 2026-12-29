@@ -1,0 +1,23 @@
+@startuml fig-3-09-activity-purchasing-invoice
+!include _style.iuml
+
+|Purchasing user|
+start
+:Create supplier invoice
+(Draft) from received,
+not yet invoiced lines
+(purchasing.invoices.write);
+|Accountant|
+:Register the invoice
+(purchasing.invoices.confirm);
+|Purchasing module|
+:Re-check lines against
+the receipts, PDV per line
+via IVatCalculator;
+:PriceDifference per line:
+net - received value;
+:Number the invoice,
+raise InvoicedQuantity,
+outbox: SupplierInvoiceRegistered;
+stop
+@enduml

@@ -1,0 +1,38 @@
+@startuml fig-3-18-seq-refresh-logout
+!include _style.iuml
+
+autonumber "<b>0."
+hide footbox
+
+actor User
+participant "Client\n(auth store,\ninterceptor)" as Client
+participant "TokenStorage\n(src/platform)" as Storage
+participant "AuthEndpoints\n/api/auth" as Auth
+participant "RefreshSession-\nHandler\n+ SessionIssuer" as Handler
+database "identity.\nrefresh_tokens" as Db
+
+Client -> Auth : request with an\nexpired access token
+Auth --> Client : 401
+Client -> Client : refresh(): one per tab\n(shared promise), one\nacross tabs (Web Lock\n"erp-session-refresh")
+Client -> Storage : refreshRequest()
+Client -> Auth : POST /api/auth/refresh\n(cookie, or token\nin the body)
+Auth -> Handler : RefreshSession(token)
+Handler -> Db : find token by hash
+alt token already revoked (reuse)
+  Handler -> Db : revoke the whole\nFamilyId
+  Auth --> Client : 401 Auth.\nInvalidRefreshToken
+  Client -> User : login page
+else expired or unknown
+  Auth --> Client : 401 Auth.\nInvalidRefreshToken
+else active
+  Handler -> Db : revoke it, insert\nsuccessor (same FamilyId)
+  Auth --> Client : 200: new access token\n+ new refresh token
+  Client -> Storage : save(response)
+  Client -> Auth : retry the request once
+end
+
+== Logout ==
+Client -> Auth : POST /api/auth/logout
+Auth -> Db : revoke the token's family
+Auth --> Client : 204, cookie deleted
+@enduml

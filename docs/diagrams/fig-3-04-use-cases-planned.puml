@@ -1,0 +1,35 @@
+@startuml fig-3-04-use-cases-planned
+!include _style.iuml
+
+left to right direction
+
+actor "Manager" <<planned>> as Manager
+actor "Accountant" as Accountant
+actor "Sales user" as SalesUser
+actor "Purchasing user" as PurchUser
+actor "Warehouse user" as WhUser
+actor "Production user" <<planned>> as ProdUser
+actor "HR user" <<planned>> as HrUser
+actor "AI assistant" <<system>> as AI
+
+rectangle "Planned" <<planned>> {
+  usecase "Ask the AI assistant" <<planned>> as UC_AI
+  usecase "Dashboards and reports" <<planned>> as UC_Dash
+  usecase "General ledger, payments,\nPDV return" <<planned>> as UC_Fin
+  usecase "Track sales opportunities" <<planned>> as UC_Crm
+  usecase "Reorder suggestion" <<planned>> as UC_Reorder
+  usecase "Stock count" <<planned>> as UC_Count
+  usecase "Work orders, BOM,\nquality checks" <<planned>> as UC_Prod
+  usecase "Employees, attendance,\npayroll" <<planned>> as UC_Hr
+}
+
+Manager --> UC_AI
+Manager --> UC_Dash
+Accountant --> UC_Fin
+SalesUser --> UC_Crm
+PurchUser --> UC_Reorder
+WhUser --> UC_Count
+ProdUser --> UC_Prod
+HrUser --> UC_Hr
+UC_AI <-- AI
+@enduml

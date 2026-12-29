@@ -1,0 +1,115 @@
+@startuml fig-3-15-class-purchasing
+!include _style.iuml
+
+
+class SupplierReference {
+  +Code : string
+  +Name : string
+  +TaxId : string?
+  +IsSupplier : bool
+}
+class ArticleReference {
+  +Code : string
+  +Name : string
+  +IsGoods : bool
+  +Tracking : TrackingType
+  +DefaultVatCode : string?
+}
+class PurchaseOrder <<aggregate>> {
+  +Status : DocumentStatus
+  +Number : string?
+  +OrderDate : DateOnly
+  +ExpectedDate : DateOnly?
+  +WarehouseId : Guid?
+  +ReversesOrderId : Guid?
+  --
+  +Confirm()
+  +CreateStorno()
+}
+class PurchaseOrderLine {
+  +Quantity : decimal
+  +UnitPrice : decimal
+  +VatCode : string
+  +ReceivedQuantity : decimal
+  +InvoicedQuantity : decimal
+}
+class GoodsReceipt <<aggregate>> {
+  +Status : DocumentStatus
+  +Number : string?
+  +ReceiptDate : DateOnly
+  +WarehouseId : Guid
+  +StockDocumentId : Guid?
+  +ReversesReceiptId : Guid?
+  --
+  +BeginConfirmation()
+  +CompleteConfirmation()
+  +AbortConfirmation()
+  +CreateStorno()
+}
+class GoodsReceiptLine {
+  +Quantity : decimal
+  +UnitCost : decimal
+  +Value : decimal?
+  +InvoicedQuantity : decimal
+  +LotNumber : string?
+}
+class SupplierInvoice <<aggregate>> {
+  +Status : DocumentStatus
+  +Number : string?
+  +SupplierInvoiceNumber : string
+  +InvoiceDate : DateOnly
+  +DueDate : DateOnly
+  +NetAmount : decimal
+  +VatAmount : decimal
+  +GrossAmount : decimal
+  +ReversesInvoiceId : Guid?
+  --
+  +Confirm()
+  +CreateStorno()
+}
+class SupplierInvoiceLine {
+  +Quantity : decimal
+  +UnitPrice : decimal
+  +ReceivedUnitCost : decimal
+  +VatCode : string
+  +VatRate : decimal
+  +VatAmount : decimal
+}
+class SupplierInvoiceVatTotal {
+  +VatCode : string
+  +Rate : decimal
+  +Base : decimal
+  +VatAmount : decimal
+}
+enum DocumentStatus {
+  Draft
+  Confirming
+  Confirmed
+}
+class NumberSeries {
+  +DocumentType : PurchasingDocumentType
+  +ValidFrom : DateOnly
+  +Prefix : string
+}
+interface IStockDocumentCommands <<contract>>
+
+PurchaseOrder "*" --> "1" SupplierReference
+PurchaseOrder "1" *-- "1..*" PurchaseOrderLine
+PurchaseOrderLine "*" --> "1" ArticleReference
+GoodsReceipt "*" --> "1" PurchaseOrder
+GoodsReceipt "1" *-- "1..*" GoodsReceiptLine
+GoodsReceiptLine "*" --> "1" PurchaseOrderLine
+SupplierInvoice "*" --> "1" PurchaseOrder
+SupplierInvoice "*" --> "1" SupplierReference
+SupplierInvoice "1" *-- "1..*" SupplierInvoiceLine
+SupplierInvoice "1" *-- "*" SupplierInvoiceVatTotal
+SupplierInvoiceLine "*" --> "1" GoodsReceiptLine
+PurchaseOrder ..> DocumentStatus
+GoodsReceipt ..> IStockDocumentCommands : ReceiveAsync /\nReverseAsync
+NumberSeries ..> PurchaseOrder : numbers on confirm
+
+note bottom of SupplierReference
+  Copies of Core's BusinessPartner and Article,
+  kept up to date by Core's integration events.
+end note
+@enduml

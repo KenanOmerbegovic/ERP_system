@@ -1,0 +1,101 @@
+@startuml fig-3-14-class-warehouse
+!include _style.iuml
+skinparam nodesep 12
+
+class Storehouse <<aggregate>> {
+  +Code : string
+  +Name : string
+  +IsActive : bool
+}
+class ArticleReference {
+  +Code : string
+  +Name : string
+  +IsGoods : bool
+  +Tracking : TrackingType
+}
+class StockDocument <<aggregate>> {
+  +Type : StockDocumentType
+  +Status : StockDocumentStatus
+  +Number : string?
+  +DocumentDate : DateOnly
+  +SourceStorehouseId : Guid?
+  +TargetStorehouseId : Guid?
+  +ReversesDocumentId : Guid?
+  +SourceModule : string?
+  +SourceDocumentId : Guid?
+  --
+  +Confirm()
+  +CreateStorno()
+}
+class StockDocumentLine {
+  +ArticleId : Guid
+  +Quantity : decimal
+  +UnitCost : decimal?
+  +Value : decimal?
+  +LotNumber : string?
+}
+class StockItem {
+  +Quantity : decimal
+  +Value : decimal
+}
+class Lot {
+  +Number : string
+  +ExpiryDate : DateOnly?
+}
+class LotBalance {
+  +Quantity : decimal
+}
+class SerialNumber {
+  +Number : string
+  +StorehouseId : Guid?
+}
+class StockMovement {
+  +Quantity : decimal
+  +Value : decimal
+  +PostedAt : DateTimeOffset
+}
+class NumberSeries {
+  +DocumentType
+  +ValidFrom : DateOnly
+  +Prefix : string
+}
+class CommandLogEntry {
+  +SourceModule : string
+  +SourceDocumentId : Guid
+  +Action : string
+  +PayloadHash : string?
+}
+interface IStockDocumentCommands <<contract>> {
+  +ReceiveAsync()
+  +IssueAsync()
+  +ReverseAsync()
+}
+
+StockDocument "1" *-- "1..*" StockDocumentLine
+StockDocument "*" --> "0..1" Storehouse : source,\ntarget
+StockDocument "0..1" --> "0..1" StockDocument : reverses
+StockDocumentLine "*" --> "1" ArticleReference
+StockItem "*" --> "1" Storehouse
+StockItem "*" --> "1" ArticleReference
+Lot "*" --> "1" ArticleReference
+LotBalance "*" --> "1" Lot
+LotBalance "*" --> "1" Storehouse
+SerialNumber "*" --> "1" ArticleReference
+SerialNumber "*" --> "0..1" Storehouse : in stock at
+StockMovement "*" -up-> "1" StockDocumentLine : posted from
+NumberSeries ..> StockDocument : numbers
+CommandLogEntry "*" --> "0..1" StockDocument : created
+IStockDocumentCommands ..> CommandLogEntry : idempotency\nkey
+IStockDocumentCommands ..> StockDocument : creates,\nconfirms
+
+note bottom of ArticleReference
+  ArticleReference: copy of Core's
+  Article (ArticleCreated / Updated).
+  StockItem.Value / Quantity =
+  weighted average cost.
+  StockDocumentType: Receipt,
+  Issue, Transfer.
+  StockDocumentStatus: Draft,
+  Confirmed.
+end note
+@enduml

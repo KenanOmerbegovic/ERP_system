@@ -1,0 +1,78 @@
+@startuml fig-3-22-er-identity
+!include _style.iuml
+hide circle
+hide stereotype
+skinparam linetype ortho
+left to right direction
+skinparam class<<stub>> {
+  BorderColor $GREY
+  FontColor $GREY
+}
+
+entity "companies" as identity_companies {
+  * id : uuid <<PK>>
+  --
+  * name : varchar(200)
+}
+entity "memberships" as identity_memberships {
+  * id : uuid <<PK>>
+  --
+  * company_id : uuid <<FK>>
+  * user_id : uuid <<FK>>
+  * is_active : bool
+  * role_ids : uuid[]
+}
+entity "refresh_tokens" as identity_refresh_tokens {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * created_at : timestamptz
+  * expires_at : timestamptz
+  * family_id : uuid
+  revoked_at : timestamptz
+  * token_hash : varchar(64)
+}
+entity "registration_keys" as identity_registration_keys {
+  * id : uuid <<PK>>
+  --
+  redeemed_by_user_id : uuid <<FK>>
+  * created_at : timestamptz
+  * expires_at : timestamptz
+  * key_hash : varchar(64)
+  redeemed_at : timestamptz
+  used_for_company_id : uuid
+}
+entity "roles" as identity_roles {
+  * id : uuid <<PK>>
+  --
+  * company_id : uuid <<FK>>
+  * is_administrator : bool
+  * name : varchar(100)
+  * permissions : varchar(100)[]
+}
+entity "users" as identity_users {
+  * id : uuid <<PK>>
+  --
+  * created_at : timestamptz
+  * display_name : varchar(200)
+  * email : varchar(254)
+  * failed_login_count : int
+  locked_until : timestamptz
+  * password_hash : varchar(500)
+}
+identity_companies ||--o{ identity_memberships
+identity_users ||--o{ identity_memberships
+identity_users |o--o{ identity_registration_keys
+identity_companies ||--o{ identity_roles
+identity_users ||--o{ identity_refresh_tokens
+
+note as Legend
+  Schema identity (EF Core model
+  snapshot). * = NOT NULL.
+  company_id (NOT NULL) is omitted
+  where it is not a foreign key.
+  refresh_tokens and registration_keys
+  also use xmin for optimistic
+  concurrency.
+end note
+@enduml

@@ -1,0 +1,36 @@
+@startuml fig-3-10-activity-purchasing-storno
+!include _style.iuml
+
+|Purchasing user|
+start
+:Reverse a confirmed receipt
+that is not invoiced
+(purchasing.receipts.confirm);
+|Purchasing module|
+:Create storno receipt
+(Confirming, negated lines),
+ReverseAsync with key
+("purchasing", storno id);
+|Warehouse module|
+if (Goods still in stock?) then (no)
+  :Roll back, return
+  <color:$ACCENT>**Stock.Insufficient**</color>
+  (goods already issued);
+  |Purchasing module|
+  :Remove the storno,
+  receipt stays Confirmed,
+  409 with shortages;
+  stop
+else (yes)
+  |Warehouse module|
+  :Storno stock document,
+  outbox: StockReceived
+  (negated);
+  |Purchasing module|
+  :Confirm the storno,
+  lower ReceivedQuantity,
+  outbox: GoodsReceived
+  (negated);
+  stop
+endif
+@enduml
