@@ -26,9 +26,10 @@ internal sealed record SeedOptions(SeedSize Size, string Password, bool Reset)
     public const string PasswordVariable = "ERP_SEED_PASSWORD";
 
     public const string Usage =
-        "Usage: Erp.Seeder [--size small|full] --password <password> [--reset]\n" +
-        $"  --password  Password for every seeded user (or set {PasswordVariable}).\n" +
-        "  --reset     Drop and re-create the core and identity schemas first. Deletes all data in them.";
+        "Usage: Erp.Seeder [--size small|full] [--password <password>] [--reset]\n" +
+        $"  --password  Password for every seeded user. Not needed if {PasswordVariable} is set; wins over it if both are given.\n" +
+        "  --reset     Drop and re-create all module schemas first. Deletes all data in them; only for local " +
+        $"{DevelopmentDatabase.DevelopmentName} and {DevelopmentDatabase.TestNamePrefix}* databases.";
 
     public SeedProfile Profile => SeedProfile.For(Size);
 

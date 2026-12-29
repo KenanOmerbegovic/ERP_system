@@ -40,9 +40,17 @@ then remove the row and record the outcome in code/docs.
 | Sales documents left "Confirming" | The API stops between the warehouse call and completing a delivery note or a credit note with returns | Same as goods receipts: the document stays Confirming (its quantities count as pending) until someone confirms it again; the UI says so and offers to finish. No automatic retry | When it happens in practice |
 | Returns that do not match an invoice | Goods come back that were never invoiced, or from another customer | A return is always a credit note on an invoice line (at the invoice price, back at the delivery cost). Goods returned before invoicing are handled by reversing the delivery note | When it happens in practice |
 | Stock events of documents other modules own | Finance posts from events | Warehouse publishes StockReceived / StockIssued / StockTransferred for every stock document, also those Purchasing and Sales create through the command contract, which their own events (GoodsReceived, GoodsDelivered, CreditNoteIssued) already cover; the stock events do not say which module owns the document (the document has SourceModule). Options: add SourceModule to the stock events, or Finance skips stock documents named in a module event | Phase 3 |
+| Article groups | Users or the AI assistant ask for figures per article group | Articles have no group. The seeder has its own groups (by product line) for the gross margins in `expected-answers.json`, so that answer cannot be found in the database. Needs a group on the article in Core (migration, API, client) | Before the AI evaluation asks about groups |
+| Payments and trial balance in the simulated year | Finance module | The simulator (`tools/Erp.Seeder/Simulation`) has no payments or postings, so FR-GEN-03 is only In progress. Add an `ISimulationActivity` for payments, facts for them in `TradingTally`, and a trial balance check in `SimulationChecks` | Phase 3 |
 
 ## Resolved
 
+- **Simulated year** (seeder stage 2, FR-GEN-01/02): `simulate` creates its own company from the stage 1 master data, opened
+  on 1 January of the year, because the stage 1 sample orders are dated 2026 and stock is valued in the order of confirmation.
+  Modules already read the time only from `IClock`, so the seeder registers a simulated one and no `TimeProvider` was added.
+  "Same seed, same data" covers business data, document numbers and `expected-answers.json`, not ids (`Guid.CreateVersion7`).
+  An article is on a document at most once: lines are posted in the order they are loaded, which would otherwise change the
+  average cost by a rounding. `PDV17` rises to 18 % on 1 July; that rate is fictional.
 - **Requirements aligned with the code** (thesis Chapter 3 diagrams): actors now include the Platform operator, who
   issues registration keys, and FR-ACC-05 (register a company only with a valid key) records what Identity already
   does. Roles stay company-defined; requirements.md names the seeder's roles for each actor. NFR-SEC-03 takes the
@@ -96,7 +104,7 @@ then remove the row and record the outcome in code/docs.
 - **Seeder references** (seeder stage 1): `Erp.Seeder` keeps its Core reference and adds Identity and Erp.Localization.BiH;
   it composes the modules like Erp.Api and creates everything through their Application commands. Mock data comes from
   Bogus with a fixed seed. Seeded users have no default password: it is passed with `--password` (or `ERP_SEED_PASSWORD`).
-  It writes only to local databases; `--reset` drops the core and identity schemas first.
+  It writes only to local databases; `--reset` drops all module schemas first, and only in `erp_dev` or `erp_test_*` databases.
 - **Concurrent refresh from several browser tabs** (client shell): the client refreshes single-flight within a tab
   (one shared promise) and across tabs (Web Locks, lock `erp-session-refresh`), so a tab only refreshes after another
   tab's rotation has updated the cookie. No server-side reuse grace period.

@@ -98,7 +98,7 @@ internal static class StockChecks
                 new ListStockBalances(seeded.CompanyId, null, null, null, IncludeEmpty: false, page, ListStockBalancesPageSize), cancellationToken);
             if (!result.IsSuccess)
             {
-                problems.Add($"Stock levels could not be read: {MockDataSeeder.Describe(result.Error)}");
+                problems.Add($"Stock levels could not be read: {CommandSender.Describe(result.Error)}");
                 return;
             }
 
@@ -123,7 +123,7 @@ internal static class StockChecks
         }
     }
 
-    private static async Task CheckLedgerAsync(IWarehouseDbContext db, SeededCompany seeded, List<string> problems, CancellationToken cancellationToken)
+    internal static async Task CheckLedgerAsync(IWarehouseDbContext db, SeededCompany seeded, List<string> problems, CancellationToken cancellationToken)
     {
         var companyId = seeded.CompanyId;
         var items = await db.StockItems.AsNoTracking().Where(i => i.CompanyId == companyId).ToListAsync(cancellationToken);

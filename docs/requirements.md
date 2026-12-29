@@ -134,9 +134,9 @@ When a requirement changes, update it here and in the thesis, and note the reaso
 
 | ID | Requirement | Priority | Status |
 | --- | --- | --- | --- |
-| FR-GEN-01 | The system shall generate simulated business data for a configurable period through the application's own business logic. | High | Planned |
+| FR-GEN-01 | The system shall generate simulated business data for a configurable period through the application's own business logic. | High | Implemented |
 | FR-GEN-02 | The system shall reproduce the generated data exactly from a fixed seed. | High | Implemented |
-| FR-GEN-03 | The system shall verify the consistency of the generated data, including a balanced trial balance and consistent stock levels. | High | Planned |
+| FR-GEN-03 | The system shall verify the consistency of the generated data, including a balanced trial balance and consistent stock levels. | High | In progress |
 | FR-EVA-01 | The system shall run a defined set of test questions against each configured model and compare the answers with the known correct answers. | High | Planned |
 | FR-EVA-02 | The system shall record accuracy, response time and cost per question for each model. | High | Planned |
 

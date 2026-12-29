@@ -42,6 +42,7 @@ internal sealed record SeededCompany(
     CompanyId CompanyId,
     Guid AdministratorId,
     IReadOnlyDictionary<string, Guid> RoleIds,
+    IReadOnlyDictionary<string, Guid> PartnerIds,
     IReadOnlyDictionary<string, Guid> ArticleIds,
     IReadOnlyDictionary<string, Guid> WarehouseIds,
     IReadOnlyList<SeededPurchaseOrder> PurchaseOrders,
@@ -64,13 +65,15 @@ internal sealed class MockDataSeeder(IServiceProvider services)
 {
     private static readonly TimeSpan EventTimeout = TimeSpan.FromSeconds(30);
 
+    private readonly CommandSender _commands = new(services);
+
     public async Task<SeededCompany> SeedAsync(SeedData data, string password, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        var key = await SendAsync<IssueRegistrationKeyHandler, IssuedRegistrationKey>(
+        var key = await _commands.SendAsync<IssueRegistrationKeyHandler, IssuedRegistrationKey>(
             (handler, ct) => handler.HandleAsync(new IssueRegistrationKey(), ct), "Issue registration key", cancellationToken);
-        var tokens = await SendAsync<RegisterAccountHandler, AuthTokens>(
+        var tokens = await _commands.SendAsync<RegisterAccountHandler, AuthTokens>(
             (handler, ct) => handler.HandleAsync(
                 new RegisterAccount(key.Key, data.Administrator.Email, data.Administrator.DisplayName, password), ct),
             $"Register {data.Administrator.Email}",
@@ -80,7 +83,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
         var administratorId = Guid.Parse(new JsonWebTokenHandler().ReadJsonWebToken(tokens.AccessToken).Subject);
 
         var company = data.Company;
-        var companyId = await SendAsync<CreateCompanyHandler, CompanyId>(
+        var companyId = await _commands.SendAsync<CreateCompanyHandler, CompanyId>(
             (handler, ct) => handler.HandleAsync(
                 new CreateCompany(administratorId, company.Name, company.TaxId, company.VatNumber, company.Address, company.PostalCode, company.City), ct),
             $"Create company {company.Name}",
@@ -90,9 +93,9 @@ internal sealed class MockDataSeeder(IServiceProvider services)
         var roleIds = new Dictionary<string, Guid>(StringComparer.Ordinal);
         foreach (var role in data.Roles)
         {
-            roleIds[role.Name] = await SendAsync<CreateRoleHandler, Guid>(
+            roleIds[role.Name] = await _commands.SendAsync<CreateRoleHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(new CreateRole(companyId, role.Name, role.Permissions), ct), $"Create role {role.Name}", cancellationToken);
-            await SendAsync<CreateUserHandler, Guid>(
+            await _commands.SendAsync<CreateUserHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(
                     new CreateUser(companyId, role.User.Email, role.User.DisplayName, password, [roleIds[role.Name]]), ct),
                 $"Create user {role.User.Email}",
@@ -101,7 +104,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
 
         foreach (var rate in data.VatRates)
         {
-            await SendAsync<CreateVatRateHandler, Guid>(
+            await _commands.SendAsync<CreateVatRateHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(new CreateVatRate(companyId, rate.Code, rate.Name, rate.Rate, rate.ValidFrom), ct),
                 $"Create VAT rate {rate.Code}",
                 cancellationToken);
@@ -110,14 +113,14 @@ internal sealed class MockDataSeeder(IServiceProvider services)
         var unitIds = new Dictionary<string, Guid>(StringComparer.Ordinal);
         foreach (var unit in data.Units)
         {
-            unitIds[unit.Code] = await SendAsync<CreateUnitOfMeasureHandler, Guid>(
+            unitIds[unit.Code] = await _commands.SendAsync<CreateUnitOfMeasureHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(new CreateUnitOfMeasure(companyId, unit.Code, unit.Name), ct), $"Create unit {unit.Code}", cancellationToken);
         }
 
         var partnerIds = new Dictionary<string, Guid>(StringComparer.Ordinal);
         foreach (var partner in data.Partners)
         {
-            partnerIds[partner.Code] = await SendAsync<CreateBusinessPartnerHandler, Guid>(
+            partnerIds[partner.Code] = await _commands.SendAsync<CreateBusinessPartnerHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(
                     new CreateBusinessPartner(
                         companyId,
@@ -140,7 +143,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
         var articleIds = new Dictionary<string, Guid>(StringComparer.Ordinal);
         foreach (var article in data.Articles)
         {
-            articleIds[article.Code] = await SendAsync<CreateArticleHandler, Guid>(
+            articleIds[article.Code] = await _commands.SendAsync<CreateArticleHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(
                     new CreateArticle(companyId, article.Code, article.Name, article.Type, article.Tracking, unitIds[article.UnitCode], article.DefaultVatCode, article.IsActive), ct),
                 $"Create article {article.Code}",
@@ -150,7 +153,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
         var warehouseIds = await SeedWarehouseAsync(data, companyId, articleIds, cancellationToken);
         var orders = await SeedPurchasingAsync(data, companyId, partnerIds, articleIds, warehouseIds[data.Warehouses[0].Code], cancellationToken);
         var sales = await SeedSalesAsync(data, companyId, partnerIds, articleIds, warehouseIds[data.Warehouses[0].Code], cancellationToken);
-        return new SeededCompany(companyId, administratorId, roleIds, articleIds, warehouseIds, orders, sales);
+        return new SeededCompany(companyId, administratorId, roleIds, partnerIds, articleIds, warehouseIds, orders, sales);
     }
 
     /// <summary>Number series, then each order confirmed, received (fully or partly) and invoiced as its seed says.</summary>
@@ -164,7 +167,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
     {
         foreach (var series in data.PurchasingNumberSeries)
         {
-            await SendAsync<CreatePurchasingNumberSeriesHandler, Guid>(
+            await _commands.SendAsync<CreatePurchasingNumberSeriesHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(new CreatePurchasingNumberSeries(companyId, series.DocumentType, series.ValidFrom, series.Prefix, series.Padding), ct),
                 $"Create purchasing number series {series.Prefix}",
                 cancellationToken);
@@ -175,7 +178,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
         var seeded = new List<SeededPurchaseOrder>();
         foreach (var (order, index) in data.PurchaseOrders.Select((order, index) => (order, index + 1)))
         {
-            var orderId = await SendAsync<CreatePurchaseOrderHandler, Guid>(
+            var orderId = await _commands.SendAsync<CreatePurchaseOrderHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(
                     new CreatePurchaseOrder(
                         companyId, partnerIds[order.SupplierCode], order.OrderDate, null, warehouseId, null,
@@ -183,7 +186,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
                     ct),
                 $"Create purchase order {index}",
                 cancellationToken);
-            await SendAsync<ConfirmPurchaseOrderHandler>(
+            await _commands.SendAsync<ConfirmPurchaseOrderHandler>(
                 (handler, ct) => handler.HandleAsync(new ConfirmPurchaseOrder(companyId, orderId), ct), $"Confirm purchase order {index}", cancellationToken);
             if (order.ReceivedShare == 0m)
             {
@@ -192,7 +195,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
             }
 
             var orderLineIds = await PurchaseOrderLineIdsAsync(orderId, cancellationToken);
-            var receiptId = await SendAsync<CreateGoodsReceiptHandler, Guid>(
+            var receiptId = await _commands.SendAsync<CreateGoodsReceiptHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(
                     new CreateGoodsReceipt(
                         companyId, orderId, warehouseId, order.ReceiptDate, null,
@@ -202,7 +205,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
                     ct),
                 $"Create goods receipt for order {index}",
                 cancellationToken);
-            await SendAsync<ConfirmGoodsReceiptHandler>(
+            await _commands.SendAsync<ConfirmGoodsReceiptHandler>(
                 (handler, ct) => handler.HandleAsync(new ConfirmGoodsReceipt(companyId, receiptId), ct), $"Confirm goods receipt for order {index}", cancellationToken);
             if (order.SupplierInvoiceNumber is null)
             {
@@ -211,7 +214,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
             }
 
             var receiptLineIds = await ReceiptLineIdsAsync(receiptId, cancellationToken);
-            var invoiceId = await SendAsync<CreateSupplierInvoiceHandler, Guid>(
+            var invoiceId = await _commands.SendAsync<CreateSupplierInvoiceHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(
                     new CreateSupplierInvoice(
                         companyId, orderId, order.SupplierInvoiceNumber, order.InvoiceDate, order.InvoiceDate.AddDays(30), null,
@@ -220,7 +223,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
                     ct),
                 $"Create supplier invoice {order.SupplierInvoiceNumber}",
                 cancellationToken);
-            await SendAsync<ConfirmSupplierInvoiceHandler>(
+            await _commands.SendAsync<ConfirmSupplierInvoiceHandler>(
                 (handler, ct) => handler.HandleAsync(new ConfirmSupplierInvoice(companyId, invoiceId), ct),
                 $"Register supplier invoice {order.SupplierInvoiceNumber}",
                 cancellationToken);
@@ -244,7 +247,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
     {
         foreach (var series in data.SalesNumberSeries)
         {
-            await SendAsync<CreateSalesNumberSeriesHandler, Guid>(
+            await _commands.SendAsync<CreateSalesNumberSeriesHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(new CreateSalesNumberSeries(companyId, series.DocumentType, series.ValidFrom, series.Prefix, series.Padding), ct),
                 $"Create sales number series {series.Prefix}",
                 cancellationToken);
@@ -259,7 +262,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
             var offerId = await SentOfferAsync(companyId, partnerIds[offer.CustomerCode], offer.OfferDate, Lines(offer.Lines), $"offer {index}", cancellationToken);
             if (offer.Outcome == OfferOutcome.Rejected)
             {
-                await SendAsync<RejectOfferHandler>((handler, ct) => handler.HandleAsync(new RejectOffer(companyId, offerId), ct), $"Reject offer {index}", cancellationToken);
+                await _commands.SendAsync<RejectOfferHandler>((handler, ct) => handler.HandleAsync(new RejectOffer(companyId, offerId), ct), $"Reject offer {index}", cancellationToken);
             }
         }
 
@@ -271,18 +274,18 @@ internal sealed class MockDataSeeder(IServiceProvider services)
             if (order.FromOffer)
             {
                 var offerId = await SentOfferAsync(companyId, customerId, order.OfferDate, Lines(order.Lines), $"offer for sales order {index}", cancellationToken);
-                orderId = await SendAsync<AcceptOfferHandler, Guid>(
+                orderId = await _commands.SendAsync<AcceptOfferHandler, Guid>(
                     (handler, ct) => handler.HandleAsync(new AcceptOffer(companyId, offerId, order.OrderDate, warehouseId), ct), $"Accept offer for sales order {index}", cancellationToken);
             }
             else
             {
-                orderId = await SendAsync<CreateSalesOrderHandler, Guid>(
+                orderId = await _commands.SendAsync<CreateSalesOrderHandler, Guid>(
                     (handler, ct) => handler.HandleAsync(new CreateSalesOrder(companyId, customerId, order.OrderDate, warehouseId, null, Lines(order.Lines)), ct),
                     $"Create sales order {index}",
                     cancellationToken);
             }
 
-            await SendAsync<ConfirmSalesOrderHandler>((handler, ct) => handler.HandleAsync(new ConfirmSalesOrder(companyId, orderId), ct), $"Confirm sales order {index}", cancellationToken);
+            await _commands.SendAsync<ConfirmSalesOrderHandler>((handler, ct) => handler.HandleAsync(new ConfirmSalesOrder(companyId, orderId), ct), $"Confirm sales order {index}", cancellationToken);
             if (order.DeliveredShare == 0m)
             {
                 seeded.Add(new SeededSalesOrder(order, orderId, null, null, null, null));
@@ -290,7 +293,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
             }
 
             var orderLineIds = await SalesOrderLineIdsAsync(orderId, cancellationToken);
-            var deliveryId = await SendAsync<CreateDeliveryNoteHandler, Guid>(
+            var deliveryId = await _commands.SendAsync<CreateDeliveryNoteHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(
                     new CreateDeliveryNote(
                         companyId, orderId, warehouseId, order.DeliveryDate, null,
@@ -300,7 +303,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
                     ct),
                 $"Create delivery note for sales order {index}",
                 cancellationToken);
-            await SendAsync<ConfirmDeliveryNoteHandler>(
+            await _commands.SendAsync<ConfirmDeliveryNoteHandler>(
                 (handler, ct) => handler.HandleAsync(new ConfirmDeliveryNote(companyId, deliveryId), ct), $"Confirm delivery note for sales order {index}", cancellationToken);
             if (!order.Invoiced)
             {
@@ -324,11 +327,11 @@ internal sealed class MockDataSeeder(IServiceProvider services)
                 }
             }
 
-            var invoiceId = await SendAsync<CreateSalesInvoiceHandler, Guid>(
+            var invoiceId = await _commands.SendAsync<CreateSalesInvoiceHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(new CreateSalesInvoice(companyId, orderId, order.InvoiceDate, order.InvoiceDate.AddDays(15), null, invoiceLines), ct),
                 $"Create invoice for sales order {index}",
                 cancellationToken);
-            await SendAsync<ConfirmSalesInvoiceHandler>(
+            await _commands.SendAsync<ConfirmSalesInvoiceHandler>(
                 (handler, ct) => handler.HandleAsync(new ConfirmSalesInvoice(companyId, invoiceId), ct), $"Issue invoice for sales order {index}", cancellationToken);
             seeded.Add(await CorrectAsync(companyId, warehouseId, order, orderId, deliveryId, invoiceId, index, cancellationToken));
         }
@@ -341,7 +344,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
     {
         if (order.Correction == SalesCorrection.InvoiceStorno)
         {
-            var stornoId = await SendAsync<StornoSalesInvoiceHandler, Guid>(
+            var stornoId = await _commands.SendAsync<StornoSalesInvoiceHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(new StornoSalesInvoice(companyId, invoiceId), ct), $"Reverse invoice of sales order {index}", cancellationToken);
             return new SeededSalesOrder(order, orderId, deliveryId, invoiceId, null, stornoId);
         }
@@ -357,21 +360,21 @@ internal sealed class MockDataSeeder(IServiceProvider services)
         var line = order.Correction == SalesCorrection.Return
             ? new CreditNoteDraftLine(first.Id, CreditKind.Return, first.Quantity == decimal.Truncate(first.Quantity) ? 1m : Math.Round(first.Quantity / 2m, 2), null, [])
             : new CreditNoteDraftLine(first.Id, CreditKind.ValueReduction, null, Math.Round(first.NetAmount * 0.1m, 2, MidpointRounding.AwayFromZero), []);
-        var creditNoteId = await SendAsync<CreateCreditNoteHandler, Guid>(
+        var creditNoteId = await _commands.SendAsync<CreateCreditNoteHandler, Guid>(
             (handler, ct) => handler.HandleAsync(
                 new CreateCreditNote(companyId, invoiceId, order.CreditNoteDate, line.Kind == CreditKind.Return ? warehouseId : null, "Reklamacija kupca", [line]), ct),
             $"Create credit note for sales order {index}",
             cancellationToken);
-        await SendAsync<ConfirmCreditNoteHandler>(
+        await _commands.SendAsync<ConfirmCreditNoteHandler>(
             (handler, ct) => handler.HandleAsync(new ConfirmCreditNote(companyId, creditNoteId), ct), $"Confirm credit note for sales order {index}", cancellationToken);
         return new SeededSalesOrder(order, orderId, deliveryId, invoiceId, creditNoteId, null);
     }
 
     private async Task<Guid> SentOfferAsync(CompanyId companyId, Guid customerId, DateOnly date, List<SalesDraftLine> lines, string what, CancellationToken cancellationToken)
     {
-        var offerId = await SendAsync<CreateOfferHandler, Guid>(
+        var offerId = await _commands.SendAsync<CreateOfferHandler, Guid>(
             (handler, ct) => handler.HandleAsync(new CreateOffer(companyId, customerId, date, date.AddDays(15), null, lines), ct), $"Create {what}", cancellationToken);
-        await SendAsync<SendOfferHandler>((handler, ct) => handler.HandleAsync(new SendOffer(companyId, offerId), ct), $"Send {what}", cancellationToken);
+        await _commands.SendAsync<SendOfferHandler>((handler, ct) => handler.HandleAsync(new SendOffer(companyId, offerId), ct), $"Send {what}", cancellationToken);
         return offerId;
     }
 
@@ -459,7 +462,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
     {
         foreach (var series in data.NumberSeries)
         {
-            await SendAsync<CreateNumberSeriesHandler, Guid>(
+            await _commands.SendAsync<CreateNumberSeriesHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(new CreateNumberSeries(companyId, series.DocumentType, series.ValidFrom, series.Prefix, series.Padding), ct),
                 $"Create number series {series.Prefix}",
                 cancellationToken);
@@ -468,7 +471,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
         var warehouseIds = new Dictionary<string, Guid>(StringComparer.Ordinal);
         foreach (var warehouse in data.Warehouses)
         {
-            warehouseIds[warehouse.Code] = await SendAsync<CreateWarehouseHandler, Guid>(
+            warehouseIds[warehouse.Code] = await _commands.SendAsync<CreateWarehouseHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(new CreateWarehouse(companyId, warehouse.Code, warehouse.Name, IsActive: true), ct),
                 $"Create warehouse {warehouse.Code}",
                 cancellationToken);
@@ -481,13 +484,13 @@ internal sealed class MockDataSeeder(IServiceProvider services)
             var lines = receipt.Lines
                 .Select(line => new StockLineInput(articleIds[line.ArticleCode], line.Quantity, line.UnitCost, line.LotNumber, line.LotExpiryDate, line.SerialNumbers))
                 .ToList();
-            var documentId = await SendAsync<CreateStockDocumentHandler, Guid>(
+            var documentId = await _commands.SendAsync<CreateStockDocumentHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(
                     new CreateStockDocument(companyId, StockDocumentType.Receipt, receipt.DocumentDate, null, warehouseIds[receipt.WarehouseCode], "Početno stanje", lines),
                     ct),
                 $"Create opening receipt {index} ({receipt.WarehouseCode})",
                 cancellationToken);
-            await SendAsync<ConfirmStockDocumentHandler>(
+            await _commands.SendAsync<ConfirmStockDocumentHandler>(
                 (handler, ct) => handler.HandleAsync(new ConfirmStockDocument(companyId, documentId), ct),
                 $"Confirm opening receipt {index} ({receipt.WarehouseCode})",
                 cancellationToken);
@@ -526,7 +529,7 @@ internal sealed class MockDataSeeder(IServiceProvider services)
         var deadline = DateTimeOffset.UtcNow + EventTimeout;
         while (true)
         {
-            var me = await SendAsync<GetCurrentUserHandler, CurrentUserResponse>(
+            var me = await _commands.SendAsync<GetCurrentUserHandler, CurrentUserResponse>(
                 (handler, ct) => handler.HandleAsync(new GetCurrentUser(userId), ct), "Read the administrator", cancellationToken);
             if (me.Companies.Any(membership => membership.CompanyId == companyId.Value))
             {
@@ -541,33 +544,4 @@ internal sealed class MockDataSeeder(IServiceProvider services)
             await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
         }
     }
-
-    private async Task<T> SendAsync<THandler, T>(
-        Func<THandler, CancellationToken, Task<Result<T>>> send,
-        string step,
-        CancellationToken cancellationToken)
-        where THandler : notnull
-    {
-        await using var scope = services.CreateAsyncScope();
-        var result = await send(scope.ServiceProvider.GetRequiredService<THandler>(), cancellationToken);
-        return result.IsSuccess ? result.Value : throw new SeedFailedException($"{step} failed: {Describe(result.Error)}");
-    }
-
-    private async Task SendAsync<THandler>(
-        Func<THandler, CancellationToken, Task<Result>> send,
-        string step,
-        CancellationToken cancellationToken)
-        where THandler : notnull
-    {
-        await using var scope = services.CreateAsyncScope();
-        var result = await send(scope.ServiceProvider.GetRequiredService<THandler>(), cancellationToken);
-        if (result.IsFailure)
-        {
-            throw new SeedFailedException($"{step} failed: {Describe(result.Error)}");
-        }
-    }
-
-    internal static string Describe(Error error) => error is ValidationError validation
-        ? string.Join("; ", validation.Errors.Select(field => $"{field.Key}: {string.Join(", ", field.Value)}"))
-        : $"{error.Code} ({error.Message})";
 }

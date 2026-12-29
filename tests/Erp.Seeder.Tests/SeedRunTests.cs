@@ -14,7 +14,9 @@ public sealed class SeedRunTests : IAsyncLifetime
 {
     private const string Password = "seeder test password";
 
-    private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("pgvector/pgvector:pg17").Build();
+    private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("pgvector/pgvector:pg17")
+        .WithDatabase("erp_test_seed")
+        .Build();
 
     public Task InitializeAsync() => _database.StartAsync();
 
@@ -55,7 +57,7 @@ public sealed class SeedRunTests : IAsyncLifetime
     [Fact]
     public async Task Reset_creates_a_database_that_does_not_exist_yet()
     {
-        var missing = new NpgsqlConnectionStringBuilder(_database.GetConnectionString()) { Database = "erp_not_created_yet" };
+        var missing = new NpgsqlConnectionStringBuilder(_database.GetConnectionString()) { Database = "erp_test_not_created_yet" };
         using var host = SeederHost.Build(new Dictionary<string, string?>
         {
             [$"ConnectionStrings:{CoreModule.ConnectionStringName}"] = missing.ConnectionString,
@@ -80,6 +82,25 @@ public sealed class SeedRunTests : IAsyncLifetime
 
         Assert.Equal(SeedRun.Failed, exitCode);
         Assert.Contains("only writes to a local database", output.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Reset_leaves_another_local_database_untouched()
+    {
+        var other = new NpgsqlConnectionStringBuilder(_database.GetConnectionString()) { Database = "postgres" }.ConnectionString;
+        await using var connection = new NpgsqlConnection(other);
+        await connection.OpenAsync();
+        await using var create = new NpgsqlCommand("CREATE SCHEMA core; CREATE TABLE core.precious (id int)", connection);
+        await create.ExecuteNonQueryAsync();
+        using var host = SeederHost.Build(new Dictionary<string, string?> { [$"ConnectionStrings:{CoreModule.ConnectionStringName}"] = other });
+        var output = new StringWriter();
+
+        var exitCode = await SeedRun.ExecuteAsync(host, new SeedOptions(SeedSize.Small, Password, Reset: true), output, CancellationToken.None);
+
+        Assert.Equal(SeedRun.Failed, exitCode);
+        Assert.Contains("--reset deletes all data", output.ToString(), StringComparison.Ordinal);
+        await using var tables = new NpgsqlCommand("SELECT string_agg(schemaname || '.' || tablename, ',') FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')", connection);
+        Assert.Equal("core.precious", await tables.ExecuteScalarAsync());
     }
 
     private async Task<(int ExitCode, string Output)> RunAsync(bool reset)

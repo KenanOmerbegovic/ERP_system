@@ -34,11 +34,16 @@ internal static class SeedDataGenerator
     /// <summary>Opening stock is received on this date, so the data does not depend on the day the seeder runs.</summary>
     public static readonly DateOnly OpeningDate = new(2026, 1, 1);
 
-    public static SeedData Generate(SeedProfile profile)
+    public static SeedData Generate(SeedProfile profile) => Generate(profile, Seed, OpeningDate);
+
+    /// <param name="seed">The same profile, seed and opening date always give the same data.</param>
+    /// <param name="openingDate">The date of the opening stock; number series start on it and the sample orders follow it.</param>
+    /// <param name="minimumTracked">At least this many LOT tracked and this many serial tracked articles, however few articles there are.</param>
+    public static SeedData Generate(SeedProfile profile, int seed, DateOnly openingDate, int minimumTracked = 0)
     {
         ArgumentNullException.ThrowIfNull(profile);
 
-        var random = new Randomizer(Seed);
+        var random = new Randomizer(seed);
         var taxIds = new HashSet<string>(StringComparer.Ordinal);
 
         var company = Company(random, taxIds);
@@ -49,14 +54,14 @@ internal static class SeedDataGenerator
 
         var units = BiHData.Units.Select(unit => new UnitSeed(unit.Code, unit.Name)).ToList();
         var partners = Partners(random, profile.BusinessPartners, taxIds);
-        var articles = Articles(random, profile.Articles);
+        var articles = Articles(random, profile.Articles, minimumTracked);
         var warehouses = Warehouses(random, profile.Warehouses);
-        var receipts = OpeningReceipts(random, warehouses, articles);
-        var orders = PurchaseOrders(random, partners, articles, profile.PurchaseOrders);
-        var (offers, salesOrders) = Sales(random, partners, articles, profile.SalesOrders);
+        var receipts = OpeningReceipts(random, warehouses, articles, openingDate);
+        var orders = PurchaseOrders(random, partners, articles, profile.PurchaseOrders, openingDate);
+        var (offers, salesOrders) = Sales(random, partners, articles, profile.SalesOrders, openingDate);
         return new SeedData(
-            company, administrator, roles, units, partners, articles, warehouses, NumberSeries(), receipts, VatRates(), PurchasingNumberSeries(), orders,
-            SalesNumberSeries(), offers, salesOrders);
+            company, administrator, roles, units, partners, articles, warehouses, NumberSeries(openingDate), receipts, VatRates(), PurchasingNumberSeries(openingDate), orders,
+            SalesNumberSeries(openingDate), offers, salesOrders);
     }
 
     /// <summary>BiH JIB: 13 digits, legal entities start with 4. The PDV number is the JIB without that leading 4.</summary>
@@ -176,23 +181,28 @@ internal static class SeedDataGenerator
     /// About one article in ten is a service; goods names combine line, brand and variant, so they are unique.
     /// Food is LOT tracked and power tools serial tracked, as their catalog line says.
     /// </summary>
-    private static List<ArticleSeed> Articles(Randomizer random, int count)
+    private static List<ArticleSeed> Articles(Randomizer random, int count, int minimumTracked)
     {
         var serviceCount = Math.Min(count / 10, BiHData.Services.Length);
         var goods = BiHData.Goods
             .SelectMany(line => line.Variants.SelectMany(variant => BiHData.Brands.Select(brand =>
-                (Name: $"{line.Name} {brand} {variant}", line.UnitCode, Type: ArticleType.Goods, line.Tracking))))
+                (Name: $"{line.Name} {brand} {variant}", line.UnitCode, Type: ArticleType.Goods, line.Tracking, line.Group))))
             .ToList();
         if (goods.Count < count - serviceCount)
         {
             throw new InvalidOperationException($"The goods catalog has {goods.Count} articles; {count - serviceCount} were asked for.");
         }
 
-        var services = BiHData.Services.Select(service => (service.Name, service.UnitCode, Type: ArticleType.Service, Tracking: TrackingType.None));
-        var chosen = random.Shuffle(goods).Take(count - serviceCount)
+        var services = BiHData.Services.Select(service => (service.Name, service.UnitCode, Type: ArticleType.Service, Tracking: TrackingType.None, Group: BiHData.ServicesGroup));
+        var shuffled = random.Shuffle(goods).ToList();
+        var chosen = shuffled.Where(article => article.Tracking == TrackingType.Lot).Take(minimumTracked)
+            .Concat(shuffled.Where(article => article.Tracking == TrackingType.Serial).Take(minimumTracked))
+            .Concat(shuffled)
+            .Distinct()
+            .Take(count - serviceCount)
             .Concat(random.Shuffle(services).Take(serviceCount));
         return random.Shuffle(chosen)
-            .Select((article, index) => new ArticleSeed($"A{index + 1:D5}", article.Name, article.Type, article.Tracking, article.UnitCode, random.Bool(0.97f), StandardVatCode))
+            .Select((article, index) => new ArticleSeed($"A{index + 1:D5}", article.Name, article.Type, article.Tracking, article.UnitCode, random.Bool(0.97f), StandardVatCode, article.Group))
             .ToList();
     }
 
@@ -202,18 +212,18 @@ internal static class SeedDataGenerator
             .ToList();
 
     /// <summary>One series per document type from the opening date: PRM-2026-00001, IZD-…, MSK-….</summary>
-    private static List<NumberSeriesSeed> NumberSeries() =>
+    private static List<NumberSeriesSeed> NumberSeries(DateOnly openingDate) =>
     [
-        new(StockDocumentType.Receipt, OpeningDate, "PRM-", 5),
-        new(StockDocumentType.Issue, OpeningDate, "IZD-", 5),
-        new(StockDocumentType.Transfer, OpeningDate, "MSK-", 5),
+        new(StockDocumentType.Receipt, openingDate, "PRM-", 5),
+        new(StockDocumentType.Issue, openingDate, "IZD-", 5),
+        new(StockDocumentType.Transfer, openingDate, "MSK-", 5),
     ];
 
     /// <summary>
     /// Opening stock: the first warehouse holds every active goods article, the others about half of them. LOT tracked
     /// articles come in one or two LOTs; serial tracked ones get serial numbers unique per article.
     /// </summary>
-    private static List<ReceiptSeed> OpeningReceipts(Randomizer random, IReadOnlyList<WarehouseSeed> warehouses, IReadOnlyList<ArticleSeed> articles)
+    private static List<ReceiptSeed> OpeningReceipts(Randomizer random, IReadOnlyList<WarehouseSeed> warehouses, IReadOnlyList<ArticleSeed> articles, DateOnly openingDate)
     {
         var stockable = articles.Where(article => article is { Type: ArticleType.Goods, IsActive: true }).ToList();
         var serialCounters = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -237,7 +247,7 @@ internal static class SeedDataGenerator
                         var lotCount = random.Int(1, 2);
                         for (var lot = 1; lot <= lotCount; lot++)
                         {
-                            var expiry = OpeningDate.AddDays(random.Int(120, 540));
+                            var expiry = openingDate.AddDays(random.Int(120, 540));
                             var lotNumber = $"L{index + 1}{lot}-{random.Int(100, 999)}";
                             lines.Add(new ReceiptLineSeed(article.Code, Quantity(random, article.UnitCode), unitCost, lotNumber, expiry, []));
                         }
@@ -256,7 +266,7 @@ internal static class SeedDataGenerator
                 }
             }
 
-            receipts.AddRange(lines.Chunk(MaxReceiptLines).Select(chunk => new ReceiptSeed(warehouses[index].Code, OpeningDate, chunk)));
+            receipts.AddRange(lines.Chunk(MaxReceiptLines).Select(chunk => new ReceiptSeed(warehouses[index].Code, openingDate, chunk)));
         }
 
         return receipts;
@@ -277,20 +287,20 @@ internal static class SeedDataGenerator
         new("OSL", "Oslobođeno PDV-a", 0m, new DateOnly(2006, 1, 1)),
     ];
 
-    private static List<PurchasingNumberSeriesSeed> PurchasingNumberSeries() =>
+    private static List<PurchasingNumberSeriesSeed> PurchasingNumberSeries(DateOnly openingDate) =>
     [
-        new(PurchasingDocumentType.PurchaseOrder, OpeningDate, "NAR-", 5),
-        new(PurchasingDocumentType.GoodsReceipt, OpeningDate, "PRI-", 5),
-        new(PurchasingDocumentType.SupplierInvoice, OpeningDate, "ULF-", 5),
+        new(PurchasingDocumentType.PurchaseOrder, openingDate, "NAR-", 5),
+        new(PurchasingDocumentType.GoodsReceipt, openingDate, "PRI-", 5),
+        new(PurchasingDocumentType.SupplierInvoice, openingDate, "ULF-", 5),
     ];
 
-    private static List<SalesNumberSeriesSeed> SalesNumberSeries() =>
+    private static List<SalesNumberSeriesSeed> SalesNumberSeries(DateOnly openingDate) =>
     [
-        new(SalesDocumentType.Offer, OpeningDate, "PON-", 5),
-        new(SalesDocumentType.SalesOrder, OpeningDate, "NRK-", 5),
-        new(SalesDocumentType.DeliveryNote, OpeningDate, "OTP-", 5),
-        new(SalesDocumentType.SalesInvoice, OpeningDate, "IFK-", 5),
-        new(SalesDocumentType.CreditNote, OpeningDate, "KNO-", 5),
+        new(SalesDocumentType.Offer, openingDate, "PON-", 5),
+        new(SalesDocumentType.SalesOrder, openingDate, "NRK-", 5),
+        new(SalesDocumentType.DeliveryNote, openingDate, "OTP-", 5),
+        new(SalesDocumentType.SalesInvoice, openingDate, "IFK-", 5),
+        new(SalesDocumentType.CreditNote, openingDate, "KNO-", 5),
     ];
 
     /// <summary>
@@ -301,7 +311,7 @@ internal static class SeedDataGenerator
     /// invoiced and the invoice reversed. Plus one offer still open and one rejected.
     /// </summary>
     private static (List<OfferSeed> Offers, List<SalesOrderSeed> Orders) Sales(
-        Randomizer random, IReadOnlyList<PartnerSeed> partners, IReadOnlyList<ArticleSeed> articles, int count)
+        Randomizer random, IReadOnlyList<PartnerSeed> partners, IReadOnlyList<ArticleSeed> articles, int count, DateOnly openingDate)
     {
         var customers = partners.Where(p => p is { IsCustomer: true, IsActive: true }).ToArray();
         var goods = new Queue<ArticleSeed>(random.Shuffle(articles.Where(a => a is { Type: ArticleType.Goods, IsActive: true, Tracking: TrackingType.None })));
@@ -329,7 +339,7 @@ internal static class SeedDataGenerator
 
             orders.Add(new SalesOrderSeed(
                 random.ArrayElement(customers).Code,
-                OpeningDate.AddDays(30 + (3 * index)),
+                openingDate.AddDays(30 + (3 * index)),
                 lines,
                 FromOffer: scenario is 0 or 2,
                 DeliveredShare: scenario switch { 1 => 0.5m, 2 => 0m, _ => 1m },
@@ -342,7 +352,7 @@ internal static class SeedDataGenerator
         {
             if (goods.Count > 0)
             {
-                offers.Add(new OfferSeed(random.ArrayElement(customers).Code, OpeningDate.AddDays(25), [GoodsLine(goods.Dequeue())], outcome));
+                offers.Add(new OfferSeed(random.ArrayElement(customers).Code, openingDate.AddDays(25), [GoodsLine(goods.Dequeue())], outcome));
             }
         }
 
@@ -354,7 +364,7 @@ internal static class SeedDataGenerator
     /// In turn: fully received and invoiced, partly received, not received yet; the first invoice charges 5 % more on
     /// its first line, so there is a price difference for Finance.
     /// </summary>
-    private static List<PurchaseOrderSeed> PurchaseOrders(Randomizer random, IReadOnlyList<PartnerSeed> partners, IReadOnlyList<ArticleSeed> articles, int count)
+    private static List<PurchaseOrderSeed> PurchaseOrders(Randomizer random, IReadOnlyList<PartnerSeed> partners, IReadOnlyList<ArticleSeed> articles, int count, DateOnly openingDate)
     {
         var suppliers = partners.Where(p => p is { IsSupplier: true, IsActive: true }).ToList();
         var goods = articles.Where(a => a is { Type: ArticleType.Goods, IsActive: true } && a.Tracking != TrackingType.Serial).ToList();
@@ -371,10 +381,10 @@ internal static class SeedDataGenerator
             var share = (index % 3) switch { 0 => 1m, 1 => 0.5m, _ => 0m };
             orders.Add(new PurchaseOrderSeed(
                 random.ArrayElement(suppliers.ToArray()).Code,
-                OpeningDate.AddDays(14 + (7 * index)),
+                openingDate.AddDays(14 + (7 * index)),
                 lines,
                 share,
-                share == 1m ? $"F-{OpeningDate.Year}-{index + 1:D4}" : null,
+                share == 1m ? $"F-{openingDate.Year}-{index + 1:D4}" : null,
                 index == 0 ? 1.05m : 1m));
         }
 

@@ -64,8 +64,12 @@ added later — do not add it or mobile-specific code now.
 - First company: `dotnet run --project src/Erp.Api -- issue-registration-key` prints a key; register with it
   (`POST /api/registration`, then `POST /api/companies`). See src/Erp.Api/Erp.Api.http.
 - `dotnet test` needs Docker running (Erp.Integration.Tests and Erp.Seeder.Tests use Testcontainers).
+- Simulated year: `dotnet run --project tools/Erp.Seeder -- simulate --year 2025 --seed 42 --scale small|full --password <password> [--reset]`
+  trades a year through Application commands on a simulated `IClock`, runs its self-checks and writes artifacts/seed/expected-answers.json.
+  Its tally and checks (tools/Erp.Seeder/Simulation) restate the business rules on purpose; never compute them from the database or a module.
 - Seeder: `dotnet run --project tools/Erp.Seeder -- --size small|full --password <password> [--reset]`
-  (or set ERP_SEED_PASSWORD). It prints the seeded logins; a second run needs --reset, which wipes the core and identity schemas.
+  (or set ERP_SEED_PASSWORD, also for simulate). It prints the seeded logins; a second run needs --reset, which wipes all module
+  schemas and only runs on local databases named erp_dev or erp_test_* (name throwaway and test-container databases that way).
 - Client: start the API with `dotnet run --project src/Erp.Api` (http://localhost:5094), then in /client
   `npm run dev` (web, :9000) or `npm run dev:electron` (desktop, :9300). The dev server proxies /api to the API.
 - After changing an endpoint or contract: `dotnet build` (rewrites openapi/Erp.Api.json), then in /client
