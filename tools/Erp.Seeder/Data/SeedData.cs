@@ -44,7 +44,7 @@ internal sealed record PartnerSeed(
     bool IsSupplier,
     bool IsActive);
 
-internal sealed record ArticleSeed(string Code, string Name, ArticleType Type, TrackingType Tracking, string UnitCode, bool IsActive, string? DefaultVatCode = null);
+internal sealed record ArticleSeed(string Code, string Name, ArticleType Type, TrackingType Tracking, string UnitCode, bool IsActive, string? DefaultVatCode = null, string Group = "");
 
 internal sealed record WarehouseSeed(string Code, string Name);
 

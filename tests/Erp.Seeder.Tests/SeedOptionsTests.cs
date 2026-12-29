@@ -29,6 +29,23 @@ public sealed class SeedOptionsTests
         Assert.Equal("from the environment", options?.Password);
     }
 
+    [Fact]
+    public void A_password_on_the_command_line_wins_over_the_environment()
+    {
+        var (options, _) = SeedOptions.Parse(["--password", "from the command line"], "from the environment");
+
+        Assert.Equal("from the command line", options?.Password);
+    }
+
+    [Fact]
+    public void An_empty_password_in_the_environment_counts_as_none()
+    {
+        var (options, error) = SeedOptions.Parse([], string.Empty);
+
+        Assert.Null(options);
+        Assert.Contains("ERP_SEED_PASSWORD", error, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData]
     [InlineData("--size", "small")]

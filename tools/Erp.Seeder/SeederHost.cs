@@ -24,7 +24,8 @@ namespace Erp.Seeder;
 internal static class SeederHost
 {
     /// <param name="settings">Added last, e.g. a test database's connection string.</param>
-    public static IHost Build(IReadOnlyDictionary<string, string?>? settings = null)
+    /// <param name="clock">The modules' time; the system clock unless the caller simulates one.</param>
+    public static IHost Build(IReadOnlyDictionary<string, string?>? settings = null, IClock? clock = null)
     {
         // appsettings.json is read from the build output, wherever the seeder is started from.
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { ContentRootPath = AppContext.BaseDirectory });
@@ -39,7 +40,7 @@ internal static class SeederHost
             builder.Configuration.AddInMemoryCollection(settings);
         }
 
-        builder.Services.AddSingleton<IClock>(new SystemClock(BiHLocale.TimeZone));
+        builder.Services.AddSingleton(clock ?? new SystemClock(BiHLocale.TimeZone));
         builder.Services.AddSingleton<ITaxIdentifierRules, BiHTaxIdentifierRules>();
         builder.Services.AddScoped<IVatCalculator, BiHVatCalculator>();
         builder.Services.AddIdentityModule(builder.Configuration, [.. CorePermissions.All, .. WarehousePermissions.All, .. PurchasingPermissions.All, .. SalesPermissions.All]);

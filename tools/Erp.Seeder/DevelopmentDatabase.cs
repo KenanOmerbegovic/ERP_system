@@ -18,9 +18,17 @@ using Npgsql;
 
 namespace Erp.Seeder;
 
-/// <summary>Readies the database before seeding. Only local databases are accepted, because --reset deletes data.</summary>
+/// <summary>
+/// Readies the database before seeding. Only local databases are accepted, and --reset, which deletes data, only
+/// touches <see cref="DevelopmentName"/> and databases named as throwaway ones.
+/// </summary>
 internal static class DevelopmentDatabase
 {
+    public const string DevelopmentName = "erp_dev";
+
+    /// <summary>Databases in test containers are named with this prefix; "postgres", the usual default, exists on every server.</summary>
+    public const string TestNamePrefix = "erp_test_";
+
     private static readonly string[] LocalHosts = ["localhost", "127.0.0.1", "::1"];
 
     private const string DropSchemas =
@@ -30,13 +38,29 @@ internal static class DevelopmentDatabase
         "DROP SCHEMA IF EXISTS " + PurchasingDbContext.Schema + " CASCADE; " +
         "DROP SCHEMA IF EXISTS " + SalesDbContext.Schema + " CASCADE;";
 
+    /// <summary>Why the seeder must not run against this database, or null. Decided from the connection string, before connecting.</summary>
+    public static string? Refusal(string? connectionString, bool reset)
+    {
+        var target = new NpgsqlConnectionStringBuilder(connectionString);
+        if (target.Host is null || !LocalHosts.Contains(target.Host, StringComparer.OrdinalIgnoreCase))
+        {
+            return $"The seeder only writes to a local database; the connection string points at '{target.Host}'.";
+        }
+
+        var resettable = target.Database is { } name
+            && (name == DevelopmentName || name.StartsWith(TestNamePrefix, StringComparison.Ordinal));
+        return reset && !resettable
+            ? $"--reset deletes all data, so it only runs on the local database '{DevelopmentName}' or a test database named " +
+              $"'{TestNamePrefix}*'; the connection string points at '{target.Database}' on '{target.Host}'. Nothing was changed."
+            : null;
+    }
+
     public static async Task PrepareAsync(IServiceProvider services, string companyTaxId, bool reset, CancellationToken cancellationToken)
     {
         var connectionString = services.GetRequiredService<IConfiguration>().GetConnectionString(CoreModule.ConnectionStringName);
-        var host = new NpgsqlConnectionStringBuilder(connectionString).Host;
-        if (host is null || !LocalHosts.Contains(host, StringComparer.OrdinalIgnoreCase))
+        if (Refusal(connectionString, reset) is { } refusal)
         {
-            throw new SeedFailedException($"The seeder only writes to a local database; the connection string points at '{host}'.");
+            throw new SeedFailedException(refusal);
         }
 
         if (reset)
