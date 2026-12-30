@@ -12,6 +12,7 @@ export type PermissionCode = typeof PermissionCode[keyof typeof PermissionCode];
 
 
 export const PermissionCode = {
+  CoreArticleGroupsManage: 'core.article-groups.manage',
   CoreArticlesRead: 'core.articles.read',
   CoreArticlesWrite: 'core.articles.write',
   CoreBusinessPartnersRead: 'core.business-partners.read',

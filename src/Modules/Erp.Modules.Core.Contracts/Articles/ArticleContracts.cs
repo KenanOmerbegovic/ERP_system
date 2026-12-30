@@ -7,6 +7,7 @@ public sealed record CreateArticleRequest(
     ArticleKind Type,
     ArticleTracking Tracking,
     Guid UnitOfMeasureId,
+    Guid ArticleGroupId,
     string? DefaultVatCode,
     bool IsActive);
 
@@ -16,6 +17,7 @@ public sealed record UpdateArticleRequest(
     string Name,
     ArticleKind Type,
     Guid UnitOfMeasureId,
+    Guid ArticleGroupId,
     string? DefaultVatCode,
     bool IsActive);
 
@@ -26,6 +28,7 @@ public sealed record ArticleResponse(
     ArticleKind Type,
     ArticleTracking Tracking,
     Guid UnitOfMeasureId,
+    Guid ArticleGroupId,
     string? DefaultVatCode,
     bool IsActive);
 

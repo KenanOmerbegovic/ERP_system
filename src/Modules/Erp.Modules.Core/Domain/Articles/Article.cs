@@ -6,7 +6,7 @@ namespace Erp.Modules.Core.Domain.Articles;
 public sealed class Article : AggregateRoot<Guid>
 {
     private Article(
-        Guid id, CompanyId companyId, string code, string name, ArticleType type, TrackingType trackingType, Guid unitOfMeasureId, string? defaultVatCode, bool isActive)
+        Guid id, CompanyId companyId, string code, string name, ArticleType type, TrackingType trackingType, Guid unitOfMeasureId, Guid articleGroupId, string? defaultVatCode, bool isActive)
         : base(id, companyId)
     {
         if (!Enum.IsDefined(trackingType))
@@ -15,7 +15,7 @@ public sealed class Article : AggregateRoot<Guid>
         }
 
         TrackingType = trackingType;
-        Update(code, name, type, unitOfMeasureId, defaultVatCode, isActive);
+        Update(code, name, type, unitOfMeasureId, articleGroupId, defaultVatCode, isActive);
     }
 
     private Article()
@@ -35,16 +35,19 @@ public sealed class Article : AggregateRoot<Guid>
     /// <summary>A unit of measure of the same company.</summary>
     public Guid UnitOfMeasureId { get; private set; }
 
+    /// <summary>An article group of the same company.</summary>
+    public Guid ArticleGroupId { get; private set; }
+
     /// <summary>The VAT code purchase and sales lines start from; one of the company's VAT rates. Optional.</summary>
     public string? DefaultVatCode { get; private set; }
 
     public bool IsActive { get; private set; }
 
     public static Article Create(
-        CompanyId companyId, string code, string name, ArticleType type, TrackingType trackingType, Guid unitOfMeasureId, string? defaultVatCode, bool isActive) =>
-        new(Guid.CreateVersion7(), companyId, code, name, type, trackingType, unitOfMeasureId, defaultVatCode, isActive);
+        CompanyId companyId, string code, string name, ArticleType type, TrackingType trackingType, Guid unitOfMeasureId, Guid articleGroupId, string? defaultVatCode, bool isActive) =>
+        new(Guid.CreateVersion7(), companyId, code, name, type, trackingType, unitOfMeasureId, articleGroupId, defaultVatCode, isActive);
 
-    public void Update(string code, string name, ArticleType type, Guid unitOfMeasureId, string? defaultVatCode, bool isActive)
+    public void Update(string code, string name, ArticleType type, Guid unitOfMeasureId, Guid articleGroupId, string? defaultVatCode, bool isActive)
     {
         if (!Enum.IsDefined(type))
         {
@@ -56,6 +59,11 @@ public sealed class Article : AggregateRoot<Guid>
             throw new ArgumentException("Article needs a unit of measure.", nameof(unitOfMeasureId));
         }
 
+        if (articleGroupId == Guid.Empty)
+        {
+            throw new ArgumentException("Article needs a group.", nameof(articleGroupId));
+        }
+
         if (type == ArticleType.Service && TrackingType != TrackingType.None)
         {
             throw new ArgumentException("A service has no stock, so it cannot be LOT or serial tracked.", nameof(type));
@@ -65,6 +73,7 @@ public sealed class Article : AggregateRoot<Guid>
         Name = Text.Required(name);
         Type = type;
         UnitOfMeasureId = unitOfMeasureId;
+        ArticleGroupId = articleGroupId;
         DefaultVatCode = Text.Optional(defaultVatCode);
         IsActive = isActive;
     }

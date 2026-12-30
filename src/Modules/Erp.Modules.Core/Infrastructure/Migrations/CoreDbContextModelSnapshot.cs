@@ -67,12 +67,53 @@ namespace Erp.Modules.Core.Infrastructure.Migrations
                     b.ToTable("outbox_messages", "core");
                 });
 
+            modelBuilder.Entity("Erp.Modules.Core.Domain.ArticleGroups.ArticleGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_article_groups");
+
+                    b.HasIndex("CompanyId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_article_groups_company_id_code");
+
+                    b.ToTable("article_groups", "core");
+                });
+
             modelBuilder.Entity("Erp.Modules.Core.Domain.Articles.Article", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid>("ArticleGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("article_group_id");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -117,6 +158,9 @@ namespace Erp.Modules.Core.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_articles");
+
+                    b.HasIndex("ArticleGroupId")
+                        .HasDatabaseName("ix_articles_article_group_id");
 
                     b.HasIndex("UnitOfMeasureId")
                         .HasDatabaseName("ix_articles_unit_of_measure_id");
@@ -338,8 +382,25 @@ namespace Erp.Modules.Core.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Erp.Modules.Core.Domain.ArticleGroups.ArticleGroup", b =>
+                {
+                    b.HasOne("Erp.Modules.Core.Domain.Companies.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_article_groups_companies_company_id");
+                });
+
             modelBuilder.Entity("Erp.Modules.Core.Domain.Articles.Article", b =>
                 {
+                    b.HasOne("Erp.Modules.Core.Domain.ArticleGroups.ArticleGroup", null)
+                        .WithMany()
+                        .HasForeignKey("ArticleGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_articles_article_groups_article_group_id");
+
                     b.HasOne("Erp.Modules.Core.Domain.Companies.Company", null)
                         .WithMany()
                         .HasForeignKey("CompanyId")

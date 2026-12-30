@@ -26,7 +26,7 @@ export interface NavigationModule {
 }
 
 /**
- * The module navigation. Core's partners and VAT rates, and the sales, purchasing and warehouse pages work; the other items lead to
+ * The module navigation. Core's partners, articles, article groups and VAT rates, and the sales, purchasing and warehouse pages work; the other items lead to
  * a placeholder page but are already permission-checked.
  */
 export const navigation: readonly NavigationModule[] = [
@@ -44,6 +44,12 @@ export const navigation: readonly NavigationModule[] = [
         route: 'articles',
         labelKey: 'modules.core.articles',
         icon: 'category',
+        permission: CorePermissions.articlesRead,
+      },
+      {
+        route: 'article-groups',
+        labelKey: 'modules.core.articleGroups',
+        icon: 'folder_open',
         permission: CorePermissions.articlesRead,
       },
       {

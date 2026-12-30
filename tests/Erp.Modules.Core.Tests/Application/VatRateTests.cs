@@ -61,9 +61,9 @@ public sealed class VatRateTests : IDisposable
         await Create(companyId, "PDV17", 0.17m, new DateOnly(2006, 1, 1));
 
         var unknown = await _handlers.CreateArticle.HandleAsync(
-            new CreateArticle(companyId, "A001", "Vijak", ArticleType.Goods, TrackingType.None, unitId, "PDV99", IsActive: true), CancellationToken.None);
+            new CreateArticle(companyId, "A001", "Vijak", ArticleType.Goods, TrackingType.None, unitId, await _handlers.AGroupAsync(companyId), "PDV99", IsActive: true), CancellationToken.None);
         var created = await _handlers.CreateArticle.HandleAsync(
-            new CreateArticle(companyId, "A001", "Vijak", ArticleType.Goods, TrackingType.None, unitId, "PDV17", IsActive: true), CancellationToken.None);
+            new CreateArticle(companyId, "A001", "Vijak", ArticleType.Goods, TrackingType.None, unitId, await _handlers.AGroupAsync(companyId), "PDV17", IsActive: true), CancellationToken.None);
 
         ResultAssert.Fails(unknown, CoreErrors.ArticleVatCodeNotFound);
         Assert.Equal("PDV17", (await _database.Query().Articles.SingleAsync()).DefaultVatCode);

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Erp.Integration.Tests.TestSupport;
 using Erp.Modules.Core.Contracts;
+using Erp.Modules.Core.Contracts.ArticleGroups;
 using Erp.Modules.Core.Contracts.Articles;
 using Erp.Modules.Core.Contracts.Common;
 using Erp.Modules.Core.Contracts.UnitsOfMeasure;
@@ -33,8 +34,9 @@ public sealed class WarehouseTests(ApiFactory factory)
         }
 
         var unitId = await CreateAsync(admin, $"/api/companies/{companyId}/units-of-measure", new UnitOfMeasureRequest("kg", "Kilogram"));
+        var groupId = await CreateAsync(admin, $"/api/companies/{companyId}/article-groups", new ArticleGroupRequest("OPREMA", "Oprema", true));
         var articleId = await CreateAsync(admin, $"/api/companies/{companyId}/articles",
-            new CreateArticleRequest("BR-1", "Brašno T-500", ArticleKind.Goods, ArticleTracking.Lot, unitId, null, true));
+            new CreateArticleRequest("BR-1", "Brašno T-500", ArticleKind.Goods, ArticleTracking.Lot, unitId, groupId, null, true));
 
         // The article reaches Warehouse through Core's outbox moments later.
         var receipt = new StockDocumentRequest(StockDocumentKind.Receipt, today, null, warehouseId, null,

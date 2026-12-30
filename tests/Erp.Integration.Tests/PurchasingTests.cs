@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Erp.Integration.Tests.TestSupport;
+using Erp.Modules.Core.Contracts.ArticleGroups;
 using Erp.Modules.Core.Contracts.Articles;
 using Erp.Modules.Core.Contracts.BusinessPartners;
 using Erp.Modules.Core.Contracts.Common;
@@ -121,8 +122,9 @@ public sealed class PurchasingTests(ApiFactory factory)
 
         var warehouseId = await CreateAsync(admin, $"/api/companies/{companyId}/warehouses", new WarehouseRequest("MP1", "Magacin", true));
         var unitId = await CreateAsync(admin, $"/api/companies/{companyId}/units-of-measure", new UnitOfMeasureRequest("kom", "Komad"));
+        var groupId = await CreateAsync(admin, $"/api/companies/{companyId}/article-groups", new ArticleGroupRequest("OPREMA", "Oprema", true));
         var articleId = await CreateAsync(admin, $"/api/companies/{companyId}/articles",
-            new CreateArticleRequest("A1", "Vijak M8", ArticleKind.Goods, ArticleTracking.None, unitId, "PDV17", true));
+            new CreateArticleRequest("A1", "Vijak M8", ArticleKind.Goods, ArticleTracking.None, unitId, groupId, "PDV17", true));
         var supplierId = await CreateAsync(admin, $"/api/companies/{companyId}/business-partners",
             new BusinessPartnerRequest("D001", "Dobavljač d.o.o.", "4200000000999", null, "Titova 1", "71000", "Sarajevo", "BA", false, true, true));
 

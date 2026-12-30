@@ -1,3 +1,4 @@
+using Erp.Modules.Core.Application.Abstractions;
 using Erp.Modules.Purchasing.Application.Abstractions;
 using Erp.Modules.Purchasing.Domain.Invoices;
 using Erp.Modules.Purchasing.Domain.Orders;
@@ -12,6 +13,7 @@ using Erp.Modules.Warehouse.Application.Abstractions;
 using Erp.Modules.Warehouse.Domain.Commands;
 using Erp.Modules.Warehouse.Domain.Stock;
 using Erp.Modules.Warehouse.Domain.StockDocuments;
+using Erp.Seeder.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PurchaseStatus = Erp.Modules.Purchasing.Domain.DocumentStatus;
@@ -19,7 +21,7 @@ using SalesStatus = Erp.Modules.Sales.Domain.DocumentStatus;
 
 namespace Erp.Seeder.Simulation;
 
-/// <summary>Everything the modules stored for the simulated company, read once for all self-checks.</summary>
+/// <summary>Everything the modules stored for the simulated company, read once for all self-checks. <see cref="ArticleGroups"/> is by article code.</summary>
 internal sealed record SimulatedDocuments(
     IReadOnlyList<PurchaseOrder> PurchaseOrders,
     IReadOnlyList<GoodsReceipt> GoodsReceipts,
@@ -32,11 +34,13 @@ internal sealed record SimulatedDocuments(
     IReadOnlyList<StockDocument> StockDocuments,
     IReadOnlyList<StockMovement> Movements,
     IReadOnlyList<StockItem> StockItems,
-    IReadOnlyList<CommandLogEntry> CommandLog)
+    IReadOnlyList<CommandLogEntry> CommandLog,
+    IReadOnlyDictionary<string, ArticleGroupSeed> ArticleGroups)
 {
     public static async Task<SimulatedDocuments> ReadAsync(IServiceProvider provider, SeededCompany company, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(company);
+        var core = provider.GetRequiredService<ICoreDbContext>();
         var purchasing = provider.GetRequiredService<IPurchasingDbContext>();
         var sales = provider.GetRequiredService<ISalesDbContext>();
         var warehouse = provider.GetRequiredService<IWarehouseDbContext>();
@@ -53,7 +57,10 @@ internal sealed record SimulatedDocuments(
             await warehouse.StockDocuments.AsNoTracking().Include(d => d.Lines).Where(d => d.CompanyId == id).ToListAsync(cancellationToken),
             await warehouse.StockMovements.AsNoTracking().Where(m => m.CompanyId == id).ToListAsync(cancellationToken),
             await warehouse.StockItems.AsNoTracking().Where(i => i.CompanyId == id).ToListAsync(cancellationToken),
-            await warehouse.CommandLog.AsNoTracking().Where(c => c.CompanyId == id).ToListAsync(cancellationToken));
+            await warehouse.CommandLog.AsNoTracking().Where(c => c.CompanyId == id).ToListAsync(cancellationToken),
+            await core.Articles.AsNoTracking().Where(a => a.CompanyId == id)
+                .Join(core.ArticleGroups, a => a.ArticleGroupId, g => g.Id, (a, g) => new { Article = a.Code, g.Code, g.Name })
+                .ToDictionaryAsync(a => a.Article, a => new ArticleGroupSeed(a.Code, a.Name), StringComparer.Ordinal, cancellationToken));
     }
 
     /// <summary>The year as the database tells it, in the same form as the simulator's tally.</summary>

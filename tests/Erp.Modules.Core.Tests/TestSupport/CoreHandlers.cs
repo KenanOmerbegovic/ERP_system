@@ -1,3 +1,4 @@
+using Erp.Modules.Core.Application.ArticleGroups;
 using Erp.Modules.Core.Application.Articles;
 using Erp.Modules.Core.Application.BusinessPartners;
 using Erp.Modules.Core.Application.Companies;
@@ -33,6 +34,12 @@ internal sealed class CoreHandlers(CoreDbContext db)
 
     public ListUnitsOfMeasureHandler ListUnitsOfMeasure { get; } = new(db);
 
+    public CreateArticleGroupHandler CreateArticleGroup { get; } = new(db, new CreateArticleGroupValidator());
+
+    public UpdateArticleGroupHandler UpdateArticleGroup { get; } = new(db, new UpdateArticleGroupValidator());
+
+    public ListArticleGroupsHandler ListArticleGroups { get; } = new(db);
+
     public CreateArticleHandler CreateArticle => new(db, new CreateArticleValidator(), Clock);
 
     public UpdateArticleHandler UpdateArticle => new(db, new UpdateArticleValidator(), Clock);
@@ -51,6 +58,19 @@ internal sealed class CoreHandlers(CoreDbContext db)
         return result.Value;
     }
 
+    /// <summary>The company's group with this code; created on first use.</summary>
+    public async Task<Guid> AGroupAsync(CompanyId companyId, string code = "G01", string name = "Grupa")
+    {
+        var existing = await ListArticleGroups.HandleAsync(new ListArticleGroups(companyId), CancellationToken.None);
+        if (existing.Value.FirstOrDefault(group => group.Code == code) is { } found)
+        {
+            return found.Id;
+        }
+
+        var result = await CreateArticleGroup.HandleAsync(new CreateArticleGroup(companyId, code, name, IsActive: true), CancellationToken.None);
+        return result.Value;
+    }
+
     public async Task<Guid> APartnerAsync(CompanyId companyId, string code = "K001", string name = "Kupac d.o.o.")
     {
         var result = await CreateBusinessPartner.HandleAsync(
@@ -62,7 +82,7 @@ internal sealed class CoreHandlers(CoreDbContext db)
     public async Task<Guid> AnArticleAsync(CompanyId companyId, Guid unitId, string code = "A001", string name = "Artikal")
     {
         var result = await CreateArticle.HandleAsync(
-            new CreateArticle(companyId, code, name, ArticleType.Goods, TrackingType.None, unitId, DefaultVatCode: null, IsActive: true),
+            new CreateArticle(companyId, code, name, ArticleType.Goods, TrackingType.None, unitId, await AGroupAsync(companyId), DefaultVatCode: null, IsActive: true),
             CancellationToken.None);
         return result.Value;
     }

@@ -1,3 +1,4 @@
+using Erp.Modules.Core.Application.ArticleGroups;
 using Erp.Modules.Core.Application.Articles;
 using Erp.Modules.Core.Application.BusinessPartners;
 using Erp.Modules.Core.Application.Companies;
@@ -117,6 +118,15 @@ internal sealed class MockDataSeeder(IServiceProvider services)
                 (handler, ct) => handler.HandleAsync(new CreateUnitOfMeasure(companyId, unit.Code, unit.Name), ct), $"Create unit {unit.Code}", cancellationToken);
         }
 
+        var groupIds = new Dictionary<string, Guid>(StringComparer.Ordinal); // by name, as articles refer to them
+        foreach (var group in data.ArticleGroups)
+        {
+            groupIds[group.Name] = await _commands.SendAsync<CreateArticleGroupHandler, Guid>(
+                (handler, ct) => handler.HandleAsync(new CreateArticleGroup(companyId, group.Code, group.Name, IsActive: true), ct),
+                $"Create article group {group.Code}",
+                cancellationToken);
+        }
+
         var partnerIds = new Dictionary<string, Guid>(StringComparer.Ordinal);
         foreach (var partner in data.Partners)
         {
@@ -145,7 +155,8 @@ internal sealed class MockDataSeeder(IServiceProvider services)
         {
             articleIds[article.Code] = await _commands.SendAsync<CreateArticleHandler, Guid>(
                 (handler, ct) => handler.HandleAsync(
-                    new CreateArticle(companyId, article.Code, article.Name, article.Type, article.Tracking, unitIds[article.UnitCode], article.DefaultVatCode, article.IsActive), ct),
+                    new CreateArticle(
+                        companyId, article.Code, article.Name, article.Type, article.Tracking, unitIds[article.UnitCode], groupIds[article.Group], article.DefaultVatCode, article.IsActive), ct),
                 $"Create article {article.Code}",
                 cancellationToken);
         }

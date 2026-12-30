@@ -16,6 +16,7 @@ public sealed record CreateArticle(
     ArticleType Type,
     TrackingType TrackingType,
     Guid UnitOfMeasureId,
+    Guid ArticleGroupId,
     string? DefaultVatCode,
     bool IsActive) : IArticleFields;
 
@@ -55,6 +56,19 @@ public sealed class CreateArticleHandler(ICoreDbContext db, IValidator<CreateArt
             return CoreErrors.ArticleUnitOfMeasureNotFound;
         }
 
+        var group = await db.ArticleGroups.AsNoTracking().FirstOrDefaultAsync(
+            g => g.CompanyId == command.CompanyId && g.Id == command.ArticleGroupId,
+            cancellationToken);
+        if (group is null)
+        {
+            return CoreErrors.ArticleGroupOfArticleNotFound;
+        }
+
+        if (!group.IsActive)
+        {
+            return CoreErrors.ArticleGroupInactive;
+        }
+
         if (!await db.VatCodeExistsAsync(command.CompanyId, command.DefaultVatCode, cancellationToken))
         {
             return CoreErrors.ArticleVatCodeNotFound;
@@ -67,7 +81,7 @@ public sealed class CreateArticleHandler(ICoreDbContext db, IValidator<CreateArt
         }
 
         var article = Article.Create(
-            command.CompanyId, code, command.Name, command.Type, command.TrackingType, command.UnitOfMeasureId, command.DefaultVatCode, command.IsActive);
+            command.CompanyId, code, command.Name, command.Type, command.TrackingType, command.UnitOfMeasureId, command.ArticleGroupId, command.DefaultVatCode, command.IsActive);
         db.Articles.Add(article);
         db.AddIntegrationEvent(article.ToCreatedEvent(clock.UtcNow));
         await db.SaveChangesAsync(cancellationToken);

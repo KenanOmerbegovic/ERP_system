@@ -1382,6 +1382,215 @@
         ]
       }
     },
+    "/api/companies/{companyId}/article-groups": {
+      "get": {
+        "tags": [
+          "Article groups"
+        ],
+        "operationId": "ListArticleGroups",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArticleGroupResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the access token expired."
+          },
+          "403": {
+            "description": "Signed in, but not allowed in this company."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Article groups"
+        ],
+        "operationId": "CreateArticleGroup",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticleGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the access token expired."
+          },
+          "403": {
+            "description": "Signed in, but not allowed in this company."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
+    "/api/companies/{companyId}/article-groups/{articleGroupId}": {
+      "put": {
+        "tags": [
+          "Article groups"
+        ],
+        "operationId": "UpdateArticleGroup",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "articleGroupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticleGroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the access token expired."
+          },
+          "403": {
+            "description": "Signed in, but not allowed in this company."
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/api/companies/{companyId}/articles": {
       "get": {
         "tags": [
@@ -7588,6 +7797,49 @@
           }
         }
       },
+      "ArticleGroupRequest": {
+        "required": [
+          "code",
+          "name",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ArticleGroupResponse": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "ArticleKind": {
         "enum": [
           "Goods",
@@ -7602,6 +7854,7 @@
           "type",
           "tracking",
           "unitOfMeasureId",
+          "articleGroupId",
           "defaultVatCode",
           "isActive"
         ],
@@ -7624,6 +7877,10 @@
             "$ref": "#/components/schemas/ArticleTracking"
           },
           "unitOfMeasureId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "articleGroupId": {
             "type": "string",
             "format": "uuid"
           },
@@ -7905,6 +8162,7 @@
           "type",
           "tracking",
           "unitOfMeasureId",
+          "articleGroupId",
           "defaultVatCode",
           "isActive"
         ],
@@ -7923,6 +8181,10 @@
             "$ref": "#/components/schemas/ArticleTracking"
           },
           "unitOfMeasureId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "articleGroupId": {
             "type": "string",
             "format": "uuid"
           },
@@ -10333,6 +10595,7 @@
       },
       "PermissionCode": {
         "enum": [
+          "core.article-groups.manage",
           "core.articles.read",
           "core.articles.write",
           "core.business-partners.read",
@@ -10384,6 +10647,7 @@
         "type": "string",
         "description": "A permission code a role can grant; GET /api/permissions lists the same set.",
         "x-enumNames": [
+          "CoreArticleGroupsManage",
           "CoreArticlesRead",
           "CoreArticlesWrite",
           "CoreBusinessPartnersRead",
@@ -13000,6 +13264,7 @@
           "name",
           "type",
           "unitOfMeasureId",
+          "articleGroupId",
           "defaultVatCode",
           "isActive"
         ],
@@ -13015,6 +13280,10 @@
             "$ref": "#/components/schemas/ArticleKind"
           },
           "unitOfMeasureId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "articleGroupId": {
             "type": "string",
             "format": "uuid"
           },
@@ -13188,6 +13457,9 @@
     },
     {
       "name": "Units of measure"
+    },
+    {
+      "name": "Article groups"
     },
     {
       "name": "Articles"

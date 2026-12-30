@@ -9,10 +9,19 @@ skinparam class<<stub>> {
   FontColor $GREY
 }
 
+entity "article_groups" as core_article_groups {
+  * id : uuid <<PK>>
+  --
+  * company_id : uuid <<FK>>
+  * code : varchar(50)
+  * is_active : bool
+  * name : varchar(200)
+}
 entity "articles" as core_articles {
   * id : uuid <<PK>>
   --
   * company_id : uuid <<FK>>
+  * article_group_id : uuid <<FK>>
   * unit_of_measure_id : uuid <<FK>>
   * code : varchar(50)
   default_vat_code : varchar(20)
@@ -63,7 +72,9 @@ entity "vat_rates" as core_vat_rates {
   * rate : numeric(5,4)
   * valid_from : date
 }
+core_companies ||--o{ core_article_groups
 core_companies ||--o{ core_articles
+core_article_groups ||--o{ core_articles
 core_units_of_measure ||--o{ core_articles
 core_companies ||--o{ core_business_partners
 core_companies ||--o{ core_units_of_measure

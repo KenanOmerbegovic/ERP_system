@@ -47,6 +47,7 @@ internal static class ArticleEndpoints
                     ToType(request.Type),
                     ToTracking(request.Tracking),
                     request.UnitOfMeasureId,
+                    request.ArticleGroupId,
                     request.DefaultVatCode,
                     request.IsActive),
                 cancellationToken)))
@@ -71,6 +72,7 @@ internal static class ArticleEndpoints
                     request.Name,
                     ToType(request.Type),
                     request.UnitOfMeasureId,
+                    request.ArticleGroupId,
                     request.DefaultVatCode,
                     request.IsActive),
                 cancellationToken)))

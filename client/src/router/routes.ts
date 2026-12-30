@@ -24,6 +24,8 @@ const placeholderPage = () => import('@/pages/PlaceholderPage.vue');
 /** Navigation items that have a page; every other item leads to the placeholder. */
 const built = new Set([
   'partners',
+  'articles',
+  'article-groups',
   'warehouses',
   'stock-documents',
   'stock-levels',
@@ -101,6 +103,18 @@ const routes: RouteRecordRaw[] = [
         name: 'partners',
         component: () => import('@/pages/partners/PartnersPage.vue'),
         meta: { permission: CorePermissions.businessPartnersRead },
+      },
+      {
+        path: 'articles',
+        name: 'articles',
+        component: () => import('@/pages/core/ArticlesPage.vue'),
+        meta: { permission: CorePermissions.articlesRead },
+      },
+      {
+        path: 'article-groups',
+        name: 'article-groups',
+        component: () => import('@/pages/core/ArticleGroupsPage.vue'),
+        meta: { permission: CorePermissions.articlesRead },
       },
       {
         path: 'warehouses',

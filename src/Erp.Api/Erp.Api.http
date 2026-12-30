@@ -6,6 +6,7 @@
 @refreshToken = paste-refresh-token
 @companyId = 00000000-0000-0000-0000-000000000000
 @unitId = 00000000-0000-0000-0000-000000000000
+@articleGroupId = 00000000-0000-0000-0000-000000000000
 @roleId = 00000000-0000-0000-0000-000000000000
 
 ### OpenAPI document (Development only; also written to /openapi on build)
@@ -121,6 +122,21 @@ Content-Type: application/json
 GET {{Erp.Api_HostAddress}}/api/companies/{{companyId}}/business-partners?search=kup&page=1&pageSize=50
 Authorization: Bearer {{accessToken}}
 
+### List article groups
+GET {{Erp.Api_HostAddress}}/api/companies/{{companyId}}/article-groups
+Authorization: Bearer {{accessToken}}
+
+### Create article group (its id goes into @articleGroupId)
+POST {{Erp.Api_HostAddress}}/api/companies/{{companyId}}/article-groups
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "code": "ALAT",
+  "name": "Alati i vijčana roba",
+  "isActive": true
+}
+
 ### Create article
 POST {{Erp.Api_HostAddress}}/api/companies/{{companyId}}/articles
 Authorization: Bearer {{accessToken}}
@@ -132,6 +148,7 @@ Content-Type: application/json
   "type": "Goods",
   "tracking": "None",
   "unitOfMeasureId": "{{unitId}}",
+  "articleGroupId": "{{articleGroupId}}",
   "isActive": true
 }
 

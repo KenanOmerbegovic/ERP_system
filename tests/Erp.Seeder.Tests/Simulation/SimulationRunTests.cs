@@ -46,6 +46,7 @@ public sealed class SimulationRunTests(SimulatedYears years) : IClassFixture<Sim
     [InlineData("Invoice totals:", "UPDATE sales.sales_invoice_lines SET vat_rate = 0.17 WHERE id = (SELECT id FROM sales.sales_invoice_lines WHERE vat_rate = 0.18 LIMIT 1)")]
     [InlineData("Command log:", "UPDATE warehouse.command_log SET document_id = NULL, payload_hash = NULL WHERE id = (SELECT id FROM warehouse.command_log LIMIT 1)")]
     [InlineData("Tally, cost of goods sold", "UPDATE sales.delivery_note_lines SET cost_value = cost_value + 1 WHERE id = (SELECT id FROM sales.delivery_note_lines LIMIT 1)")]
+    [InlineData("Margin of article group", "UPDATE core.articles SET article_group_id = (SELECT g.id FROM core.article_groups g WHERE g.id <> articles.article_group_id LIMIT 1) WHERE id = (SELECT article_id FROM sales.sales_invoice_lines LIMIT 1)")]
     public async Task FR_GEN_03_a_changed_record_fails_its_check(string expected, string sql) =>
         Assert.Contains(await years.CheckAfterAsync(sql), problem => problem.Contains(expected, StringComparison.Ordinal));
 }

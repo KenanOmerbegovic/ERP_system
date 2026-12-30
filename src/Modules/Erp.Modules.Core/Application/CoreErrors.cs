@@ -32,6 +32,19 @@ public static class CoreErrors
     public static readonly Error ArticleUnitOfMeasureNotFound =
         Error.Validation("Article.UnitOfMeasureNotFound", "The unit of measure does not exist in this company.");
 
+    public static readonly Error ArticleGroupNotFound =
+        Error.NotFound("ArticleGroup.NotFound", "Article group not found.");
+
+    public static readonly Error DuplicateArticleGroupCode =
+        Error.Conflict("ArticleGroup.DuplicateCode", "An article group with this code already exists.");
+
+    /// <summary>The group referenced in the request body does not exist in the company.</summary>
+    public static readonly Error ArticleGroupOfArticleNotFound =
+        Error.Validation("Article.GroupNotFound", "The article group does not exist in this company.");
+
+    public static readonly Error ArticleGroupInactive =
+        Error.Validation("Article.GroupInactive", "The article group is inactive and takes no new articles.");
+
     /// <summary>The article is LOT or serial tracked, so it cannot become a service.</summary>
     public static readonly Error ServiceCannotBeTracked =
         Error.Validation("Article.ServiceCannotBeTracked", "A LOT or serial tracked article cannot become a service.");

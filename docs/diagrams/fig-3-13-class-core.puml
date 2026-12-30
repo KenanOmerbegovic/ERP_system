@@ -37,7 +37,13 @@ package "Erp.Modules.Core.Domain" {
     +Type : ArticleType
     +TrackingType : TrackingType
     +UnitOfMeasureId : Guid
+    +ArticleGroupId : Guid
     +DefaultVatCode : string?
+    +IsActive : bool
+  }
+  class ArticleGroup <<aggregate>> {
+    +Code : string
+    +Name : string
     +IsActive : bool
   }
   class UnitOfMeasure <<aggregate>> {
@@ -79,9 +85,11 @@ end note
 
 Company "1" -- "*" BusinessPartner
 Company "1" -- "*" Article
+Company "1" -- "*" ArticleGroup
 Company "1" -- "*" UnitOfMeasure
 Company "1" -- "*" VatRate
 Article "*" --> "1" UnitOfMeasure
+Article "*" --> "1" ArticleGroup
 Article ..> VatRate : DefaultVatCode\n(by code, effective-dated)
 Article --> ArticleType
 Article --> TrackingType

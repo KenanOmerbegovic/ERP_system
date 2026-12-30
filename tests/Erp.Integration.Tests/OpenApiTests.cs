@@ -28,6 +28,7 @@ public sealed class OpenApiTests(ApiFactory factory)
         Assert.Contains("/api/registration", paths);
         Assert.Contains("/api/me", paths);
         Assert.Contains("/api/companies/{companyId}/articles", paths);
+        Assert.Contains("/api/companies/{companyId}/article-groups", paths);
 
         var operations = root.GetProperty("paths").EnumerateObject()
             .SelectMany(path => path.Value.EnumerateObject().Where(member => Methods.Contains(member.Name)))

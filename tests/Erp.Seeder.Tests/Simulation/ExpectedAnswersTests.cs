@@ -49,6 +49,7 @@ public sealed class ExpectedAnswersTests
         Assert.Equal((second, 70m), Assert.Single(answers.Purchases.BySupplier.Select(supplier => (supplier.Code, supplier.Amount))));
         Assert.Equal([0m, 9m], answers.StockAtYearEnd.Select(warehouse => warehouse.Value));
         var margin = Assert.Single(answers.GrossMarginByArticleGroup);
+        Assert.Equal(Data.ArticleGroups.Single(group => group.Name == goods.Group).Code, margin.Code);
         Assert.Equal((goods.Group, 380m, 240m, 140m, 36.84m), (margin.Group, margin.Revenue, margin.Cost, margin.Margin, margin.MarginPercent));
         Assert.Equal((1, 2), (answers.Corrections.Returns, answers.Corrections.Stornos));
         Assert.Contains("\"quantity\": 4.5,", answers.ToJson(), StringComparison.Ordinal);
@@ -71,12 +72,26 @@ public sealed class ExpectedAnswersTests
     }
 
     [Fact]
+    public void FR_MD_05_a_different_or_missing_group_margin_is_reported()
+    {
+        GroupMargin[] expected = [new("ALAT", "Alati", 100m, 60m, 40m, 40m), new("USLUGE", "Usluge", 50m, 0m, 50m, 100m)];
+        var problems = new List<string>();
+        SimulationChecks.CompareMargins(expected, [.. expected], problems);
+        Assert.Empty(problems);
+
+        SimulationChecks.CompareMargins(expected, [expected[0] with { Cost = 61m, Margin = 39m }], problems);
+        Assert.Equal(2, problems.Count);
+        Assert.Contains("ALAT: expected 'Alati' 100 - 60 = 40, the database has 'Alati' 100 - 61 = 39", problems[0], StringComparison.Ordinal);
+        Assert.Contains("USLUGE", problems[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Master_data_is_opened_in_the_simulated_year_with_tracked_articles_and_reserved_domains()
     {
         Assert.All(Data.OpeningReceipts, receipt => Assert.Equal(new DateOnly(2025, 1, 1), receipt.DocumentDate));
         Assert.True(Data.Articles.Count(article => article.Tracking == TrackingType.Lot) >= 3);
         Assert.True(Data.Articles.Count(article => article.Tracking == TrackingType.Serial) >= 3);
-        Assert.All(Data.Articles, article => Assert.NotEmpty(article.Group));
+        Assert.All(Data.Articles, article => Assert.Contains(Data.ArticleGroups, group => group.Name == article.Group));
         Assert.All(
             Data.OpeningReceipts.SelectMany(receipt => receipt.Lines).GroupBy(line => line.ArticleCode),
             lines => Assert.Single(lines.Select(line => line.UnitCost).Distinct()));

@@ -52,6 +52,7 @@ public static class CoreModule
         app.MapCompanyEndpoints();
         app.MapBusinessPartnerEndpoints();
         app.MapUnitOfMeasureEndpoints();
+        app.MapArticleGroupEndpoints();
         app.MapArticleEndpoints();
         app.MapVatRateEndpoints();
         return app;

@@ -16,6 +16,7 @@ public sealed record UpdateArticle(
     string Name,
     ArticleType Type,
     Guid UnitOfMeasureId,
+    Guid ArticleGroupId,
     string? DefaultVatCode,
     bool IsActive) : IArticleFields;
 
@@ -57,6 +58,20 @@ public sealed class UpdateArticleHandler(ICoreDbContext db, IValidator<UpdateArt
             return CoreErrors.ArticleUnitOfMeasureNotFound;
         }
 
+        var group = await db.ArticleGroups.AsNoTracking().FirstOrDefaultAsync(
+            g => g.CompanyId == command.CompanyId && g.Id == command.ArticleGroupId,
+            cancellationToken);
+        if (group is null)
+        {
+            return CoreErrors.ArticleGroupOfArticleNotFound;
+        }
+
+        // An article may stay in a group that was deactivated later.
+        if (!group.IsActive && article.ArticleGroupId != group.Id)
+        {
+            return CoreErrors.ArticleGroupInactive;
+        }
+
         if (!await db.VatCodeExistsAsync(command.CompanyId, command.DefaultVatCode, cancellationToken))
         {
             return CoreErrors.ArticleVatCodeNotFound;
@@ -70,7 +85,7 @@ public sealed class UpdateArticleHandler(ICoreDbContext db, IValidator<UpdateArt
             return CoreErrors.DuplicateArticleCode;
         }
 
-        article.Update(code, command.Name, command.Type, command.UnitOfMeasureId, command.DefaultVatCode, command.IsActive);
+        article.Update(code, command.Name, command.Type, command.UnitOfMeasureId, command.ArticleGroupId, command.DefaultVatCode, command.IsActive);
         db.AddIntegrationEvent(article.ToUpdatedEvent(clock.UtcNow));
         await db.SaveChangesAsync(cancellationToken);
         return Result.Success();

@@ -89,6 +89,10 @@ public sealed class SeedDataGeneratorTests
         Assert.Equal(data.Articles.Count, data.Articles.Select(article => article.Name).Distinct(StringComparer.Ordinal).Count());
         Assert.All(data.Articles, article => Assert.Contains(article.UnitCode, units));
         Assert.Contains(data.Articles, article => article.Type == ArticleType.Service);
+
+        // FR-MD-05: every article is in one of the groups, and no group is left empty.
+        Assert.Equal(data.ArticleGroups.Count, data.ArticleGroups.Select(group => group.Code).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(data.ArticleGroups.Select(group => group.Name).Order(StringComparer.Ordinal), data.Articles.Select(article => article.Group).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
     }
 
     [Fact]

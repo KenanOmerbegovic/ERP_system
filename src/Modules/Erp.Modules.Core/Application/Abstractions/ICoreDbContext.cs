@@ -1,3 +1,4 @@
+using Erp.Modules.Core.Domain.ArticleGroups;
 using Erp.Modules.Core.Domain.Articles;
 using Erp.Modules.Core.Domain.BusinessPartners;
 using Erp.Modules.Core.Domain.Companies;
@@ -16,6 +17,8 @@ public interface ICoreDbContext
     DbSet<BusinessPartner> BusinessPartners { get; }
 
     DbSet<Article> Articles { get; }
+
+    DbSet<ArticleGroup> ArticleGroups { get; }
 
     DbSet<UnitOfMeasure> UnitsOfMeasure { get; }
 

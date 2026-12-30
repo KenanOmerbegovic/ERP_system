@@ -40,11 +40,17 @@ then remove the row and record the outcome in code/docs.
 | Sales documents left "Confirming" | The API stops between the warehouse call and completing a delivery note or a credit note with returns | Same as goods receipts: the document stays Confirming (its quantities count as pending) until someone confirms it again; the UI says so and offers to finish. No automatic retry | When it happens in practice |
 | Returns that do not match an invoice | Goods come back that were never invoiced, or from another customer | A return is always a credit note on an invoice line (at the invoice price, back at the delivery cost). Goods returned before invoicing are handled by reversing the delivery note | When it happens in practice |
 | Stock events of documents other modules own | Finance posts from events | Warehouse publishes StockReceived / StockIssued / StockTransferred for every stock document, also those Purchasing and Sales create through the command contract, which their own events (GoodsReceived, GoodsDelivered, CreditNoteIssued) already cover; the stock events do not say which module owns the document (the document has SourceModule). Options: add SourceModule to the stock events, or Finance skips stock documents named in a module event | Phase 3 |
-| Article groups | Users or the AI assistant ask for figures per article group | Articles have no group. The seeder has its own groups (by product line) for the gross margins in `expected-answers.json`, so that answer cannot be found in the database. Needs a group on the article in Core (migration, API, client) | Before the AI evaluation asks about groups |
 | Payments and trial balance in the simulated year | Finance module | The simulator (`tools/Erp.Seeder/Simulation`) has no payments or postings, so FR-GEN-03 is only In progress. Add an `ISimulationActivity` for payments, facts for them in `TradingTally`, and a trial balance check in `SimulationChecks` | Phase 3 |
 
 ## Resolved
 
+- **Article groups** (Core module, FR-MD-05): a flat list per company (code, name, active), no hierarchy; every article is in
+  exactly one group. Groups are never deleted: an inactive group keeps its articles but takes no new ones. Changing groups needs
+  `core.article-groups.manage`; listing them needs only `core.articles.read`, because the article form offers them. The migration
+  put existing articles into a default group per company (`OSTALO`). `ArticleCreated` and `ArticleUpdated` carry the group's id
+  (null only in events from before this change); no module keeps it yet, and the migration published no events, so a module that
+  starts to needs a backfill, and group events if it wants names. `expected-answers.json` has the gross margin per group and the
+  simulator's self-checks compare it with the database. Margins use an article's current group: moving an article moves its history.
 - **Simulated year** (seeder stage 2, FR-GEN-01/02): `simulate` creates its own company from the stage 1 master data, opened
   on 1 January of the year, because the stage 1 sample orders are dated 2026 and stock is valued in the order of confirmation.
   Modules already read the time only from `IClock`, so the seeder registers a simulated one and no `TimeProvider` was added.

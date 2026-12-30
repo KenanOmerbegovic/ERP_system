@@ -15,7 +15,7 @@ internal sealed record UnitQuantity(string Unit, decimal Quantity);
 
 internal sealed record WarehouseStock(string Code, string Name, decimal Quantity, IReadOnlyList<UnitQuantity> QuantityByUnit, decimal Value);
 
-internal sealed record GroupMargin(string Group, decimal Revenue, decimal Cost, decimal Margin, decimal? MarginPercent);
+internal sealed record GroupMargin(string Code, string Group, decimal Revenue, decimal Cost, decimal Margin, decimal? MarginPercent);
 
 internal sealed record RevenueAnswers(decimal Total, IReadOnlyList<PeriodAmount> ByMonth, IReadOnlyList<PeriodAmount> ByQuarter);
 
@@ -60,6 +60,7 @@ internal sealed record ExpectedAnswers(
 
         var articles = data.Articles.ToDictionary(article => article.Code, StringComparer.Ordinal);
         var partners = data.Partners.ToDictionary(partner => partner.Code, partner => partner.Name, StringComparer.Ordinal);
+        var groups = data.ArticleGroups.ToDictionary(group => group.Name, StringComparer.Ordinal);
         string ArticleName(string code) => articles[code].Name;
 
         var byMonth = facts.Revenue.ToLookup(fact => fact.Date.Month, fact => fact.Net);
@@ -76,7 +77,7 @@ internal sealed record ExpectedAnswers(
                 ["revenue"] = "Invoices minus credit notes and stornos, without PDV, by the date of each document.",
                 ["purchases"] = "Registered supplier invoices minus stornos, without PDV.",
                 ["stockAtYearEnd"] = "On 31 December, at weighted-average cost. quantity adds up different units; use quantityByUnit to compare.",
-                ["grossMargin"] = "Revenue minus the cost of delivered goods (less returns), by document date. Article groups are the seeder's; the database has none.",
+                ["grossMargin"] = "Revenue minus the cost of delivered goods (less returns), by document date. Each article counts in the group it belongs to at year end.",
                 ["returns"] = "Credit notes that returned goods, including those reversed later.",
             },
             new RevenueAnswers(
@@ -106,24 +107,28 @@ internal sealed record ExpectedAnswers(
                         .ToList(),
                     Km(stock.Sum(fact => fact.Value)));
             }).ToList(),
-            Margins(facts, code => articles[code].Group),
+            Margins(facts, code => groups[articles[code].Group]),
             new CorrectionAnswers(facts.Documents.GetValueOrDefault(DocumentKinds.Returns), stornosByKind.Values.Sum(), stornosByKind),
             DocumentKinds.All.ToDictionary(kind => kind, kind => facts.Documents.GetValueOrDefault(kind), StringComparer.Ordinal));
     }
 
     public string ToJson() => JsonSerializer.Serialize(this, Json) + "\n";
 
-    private static List<GroupMargin> Margins(TradingFacts facts, Func<string, string> groupOf)
+    /// <param name="groupOf">The group of an article code: the seeder's own for the answers, the stored one for the self-check.</param>
+    internal static List<GroupMargin> Margins(TradingFacts facts, Func<string, ArticleGroupSeed> groupOf)
     {
+        ArgumentNullException.ThrowIfNull(facts);
+        ArgumentNullException.ThrowIfNull(groupOf);
+
         var revenue = facts.Revenue.ToLookup(fact => groupOf(fact.Article), fact => fact.Net);
         var costs = facts.Costs.ToLookup(fact => groupOf(fact.Article), fact => fact.Cost);
-        return revenue.Select(group => group.Key).Union(costs.Select(group => group.Key), StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
+        return revenue.Select(group => group.Key).Union(costs.Select(group => group.Key))
+            .OrderBy(group => group.Code, StringComparer.Ordinal)
             .Select(group =>
             {
                 var net = revenue[group].Sum();
                 var margin = net - costs[group].Sum();
-                return new GroupMargin(group, Km(net), Km(costs[group].Sum()), Km(margin), net == 0m ? null : Km(100m * margin / net));
+                return new GroupMargin(group.Code, group.Name, Km(net), Km(costs[group].Sum()), Km(margin), net == 0m ? null : Km(100m * margin / net));
             })
             .ToList();
     }

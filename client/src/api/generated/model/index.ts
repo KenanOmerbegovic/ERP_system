@@ -6,6 +6,8 @@
  */
 
 export * from './acceptOfferRequest';
+export * from './articleGroupRequest';
+export * from './articleGroupResponse';
 export * from './articleKind';
 export * from './articleResponse';
 export * from './articleTracking';

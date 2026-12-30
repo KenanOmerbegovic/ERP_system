@@ -1,5 +1,6 @@
 using Erp.Messaging.Outbox;
 using Erp.Modules.Core.Application.Abstractions;
+using Erp.Modules.Core.Domain.ArticleGroups;
 using Erp.Modules.Core.Domain.Articles;
 using Erp.Modules.Core.Domain.BusinessPartners;
 using Erp.Modules.Core.Domain.Companies;
@@ -21,6 +22,8 @@ public sealed class CoreDbContext(DbContextOptions<CoreDbContext> options) : DbC
     public DbSet<BusinessPartner> BusinessPartners => Set<BusinessPartner>();
 
     public DbSet<Article> Articles => Set<Article>();
+
+    public DbSet<ArticleGroup> ArticleGroups => Set<ArticleGroup>();
 
     public DbSet<UnitOfMeasure> UnitsOfMeasure => Set<UnitOfMeasure>();
 

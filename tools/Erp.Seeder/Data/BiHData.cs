@@ -95,6 +95,17 @@ internal static class BiHData
         ("sat", "Sat"),
     ];
 
+    /// <summary>Every group a goods line names, and the services' one.</summary>
+    public static readonly (string Code, string Name)[] ArticleGroups =
+    [
+        ("ALAT", "Alati i vijčana roba"),
+        ("ELEKTRO", "Elektromaterijal"),
+        ("GRADJ", "Građevinski materijal"),
+        ("KANC", "Kancelarija i higijena"),
+        ("PREHRANA", "Prehrana i piće"),
+        ("USLUGE", ServicesGroup),
+    ];
+
     /// <summary>The article group of every service; goods lines name their own.</summary>
     public const string ServicesGroup = "Usluge";
 

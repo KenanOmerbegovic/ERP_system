@@ -6,6 +6,8 @@
  */
 import type {
   AcceptOfferRequest,
+  ArticleGroupRequest,
+  ArticleGroupResponse,
   AuthResponse,
   BusinessPartnerRequest,
   ChangePasswordRequest,
@@ -341,6 +343,40 @@ export const updateUnitOfMeasure = (
       {url: `/api/companies/${companyId}/units-of-measure/${unitOfMeasureId}`, method: 'PUT',
       headers: {'Content-Type': 'application/json', },
       data: unitOfMeasureRequest
+    },
+      options);
+    }
+
+export const listArticleGroups = (
+    companyId: string,
+ options?: SecondParameter<typeof apiRequest<ArticleGroupResponse[]>>,) => {
+      return apiRequest<ArticleGroupResponse[]>(
+      {url: `/api/companies/${companyId}/article-groups`, method: 'GET'
+    },
+      options);
+    }
+
+export const createArticleGroup = (
+    companyId: string,
+    articleGroupRequest: BodyType<ArticleGroupRequest>,
+ options?: SecondParameter<typeof apiRequest<CreatedResponse>>,) => {
+      return apiRequest<CreatedResponse>(
+      {url: `/api/companies/${companyId}/article-groups`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: articleGroupRequest
+    },
+      options);
+    }
+
+export const updateArticleGroup = (
+    companyId: string,
+    articleGroupId: string,
+    articleGroupRequest: BodyType<ArticleGroupRequest>,
+ options?: SecondParameter<typeof apiRequest<void>>,) => {
+      return apiRequest<void>(
+      {url: `/api/companies/${companyId}/article-groups/${articleGroupId}`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: articleGroupRequest
     },
       options);
     }
@@ -1349,6 +1385,9 @@ export type UpdateBusinessPartnerResult = NonNullable<Awaited<ReturnType<typeof 
 export type ListUnitsOfMeasureResult = NonNullable<Awaited<ReturnType<typeof listUnitsOfMeasure>>>
 export type CreateUnitOfMeasureResult = NonNullable<Awaited<ReturnType<typeof createUnitOfMeasure>>>
 export type UpdateUnitOfMeasureResult = NonNullable<Awaited<ReturnType<typeof updateUnitOfMeasure>>>
+export type ListArticleGroupsResult = NonNullable<Awaited<ReturnType<typeof listArticleGroups>>>
+export type CreateArticleGroupResult = NonNullable<Awaited<ReturnType<typeof createArticleGroup>>>
+export type UpdateArticleGroupResult = NonNullable<Awaited<ReturnType<typeof updateArticleGroup>>>
 export type ListArticlesResult = NonNullable<Awaited<ReturnType<typeof listArticles>>>
 export type CreateArticleResult = NonNullable<Awaited<ReturnType<typeof createArticle>>>
 export type UpdateArticleResult = NonNullable<Awaited<ReturnType<typeof updateArticle>>>

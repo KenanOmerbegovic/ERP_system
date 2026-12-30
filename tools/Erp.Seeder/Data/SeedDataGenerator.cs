@@ -60,7 +60,7 @@ internal static class SeedDataGenerator
         var orders = PurchaseOrders(random, partners, articles, profile.PurchaseOrders, openingDate);
         var (offers, salesOrders) = Sales(random, partners, articles, profile.SalesOrders, openingDate);
         return new SeedData(
-            company, administrator, roles, units, partners, articles, warehouses, NumberSeries(openingDate), receipts, VatRates(), PurchasingNumberSeries(openingDate), orders,
+            company, administrator, roles, units, BiHData.ArticleGroups.Select(group => new ArticleGroupSeed(group.Code, group.Name)).ToList(), partners, articles, warehouses, NumberSeries(openingDate), receipts, VatRates(), PurchasingNumberSeries(openingDate), orders,
             SalesNumberSeries(openingDate), offers, salesOrders);
     }
 
@@ -97,7 +97,7 @@ internal static class SeedDataGenerator
         new("Komercijalista",
             [
                 CorePermissions.CompaniesRead, CorePermissions.BusinessPartnersRead, CorePermissions.BusinessPartnersWrite,
-                CorePermissions.UnitsOfMeasureRead, CorePermissions.ArticlesRead, CorePermissions.ArticlesWrite, CorePermissions.VatRatesRead,
+                CorePermissions.UnitsOfMeasureRead, CorePermissions.ArticlesRead, CorePermissions.ArticlesWrite, CorePermissions.ArticleGroupsManage, CorePermissions.VatRatesRead,
                 WarehousePermissions.WarehousesRead, WarehousePermissions.StockRead,
                 SalesPermissions.OffersRead, SalesPermissions.OffersWrite, SalesPermissions.OffersSend,
                 SalesPermissions.OrdersRead, SalesPermissions.OrdersWrite, SalesPermissions.OrdersConfirm,

@@ -9,6 +9,8 @@ export const CorePermissions = {
   companiesRead: PermissionCode.CoreCompaniesRead,
   businessPartnersRead: PermissionCode.CoreBusinessPartnersRead,
   articlesRead: PermissionCode.CoreArticlesRead,
+  articlesWrite: PermissionCode.CoreArticlesWrite,
+  articleGroupsManage: PermissionCode.CoreArticleGroupsManage,
   unitsOfMeasureRead: PermissionCode.CoreUnitsOfMeasureRead,
   vatRatesRead: PermissionCode.CoreVatRatesRead,
   vatRatesWrite: PermissionCode.CoreVatRatesWrite,

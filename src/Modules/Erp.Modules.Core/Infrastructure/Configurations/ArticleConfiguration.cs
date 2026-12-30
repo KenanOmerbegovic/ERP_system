@@ -1,4 +1,5 @@
 using Erp.Modules.Core.Domain;
+using Erp.Modules.Core.Domain.ArticleGroups;
 using Erp.Modules.Core.Domain.Articles;
 using Erp.Modules.Core.Domain.Companies;
 using Erp.Modules.Core.Domain.UnitsOfMeasure;
@@ -14,6 +15,7 @@ internal sealed class ArticleConfiguration : IEntityTypeConfiguration<Article>
         builder.HasKey(a => a.Id);
         builder.HasOne<Company>().WithMany().HasForeignKey(a => a.CompanyId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<UnitOfMeasure>().WithMany().HasForeignKey(a => a.UnitOfMeasureId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ArticleGroup>().WithMany().HasForeignKey(a => a.ArticleGroupId).OnDelete(DeleteBehavior.Restrict);
         builder.Property(a => a.Code).HasMaxLength(FieldLengths.Code);
         builder.Property(a => a.Name).HasMaxLength(FieldLengths.Name);
         builder.Property(a => a.Type).HasConversion<string>().HasMaxLength(20);

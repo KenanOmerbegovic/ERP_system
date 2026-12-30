@@ -11,6 +11,7 @@ export interface UpdateArticleRequest {
   name: string;
   type: ArticleKind;
   unitOfMeasureId: string;
+  articleGroupId: string;
   /** @nullable */
   defaultVatCode: string | null;
   isActive: boolean;

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Erp.Integration.Tests.TestSupport;
 using Erp.Messaging.Outbox;
+using Erp.Modules.Core.Contracts.ArticleGroups;
 using Erp.Modules.Core.Contracts.Articles;
 using Erp.Modules.Core.Contracts.BusinessPartners;
 using Erp.Modules.Core.Contracts.Common;
@@ -144,8 +145,9 @@ public sealed class SalesTests(ApiFactory factory)
 
         var warehouseId = await CreateAsync(admin, $"{api}/warehouses", new WarehouseRequest("MP1", "Magacin", true));
         var unitId = await CreateAsync(admin, $"{api}/units-of-measure", new UnitOfMeasureRequest("kom", "Komad"));
-        var articleId = await CreateAsync(admin, $"{api}/articles", new CreateArticleRequest("A1", "Vijak M8", ArticleKind.Goods, ArticleTracking.None, unitId, "PDV17", true));
-        var serviceId = await CreateAsync(admin, $"{api}/articles", new CreateArticleRequest("U1", "Montaža", ArticleKind.Service, ArticleTracking.None, unitId, "PDV17", true));
+        var groupId = await CreateAsync(admin, $"{api}/article-groups", new ArticleGroupRequest("OPREMA", "Oprema", true));
+        var articleId = await CreateAsync(admin, $"{api}/articles", new CreateArticleRequest("A1", "Vijak M8", ArticleKind.Goods, ArticleTracking.None, unitId, groupId, "PDV17", true));
+        var serviceId = await CreateAsync(admin, $"{api}/articles", new CreateArticleRequest("U1", "Montaža", ArticleKind.Service, ArticleTracking.None, unitId, groupId, "PDV17", true));
         var customerId = await CreateAsync(admin, $"{api}/business-partners",
             new BusinessPartnerRequest("K001", "Kupac d.o.o.", "4200000000998", null, "Titova 2", "71000", "Sarajevo", "BA", true, false, true));
 

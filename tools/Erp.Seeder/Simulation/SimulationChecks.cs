@@ -34,7 +34,12 @@ internal static class SimulationChecks
         CheckStornos(documents, problems);
         CheckInvoiceTotals(documents, tally, problems);
         CheckCommandLog(documents, problems);
-        CompareFacts(tally.Facts, documents.ToFacts(company), problems);
+        var stored = documents.ToFacts(company);
+        CompareFacts(tally.Facts, stored, problems);
+        CompareMargins(
+            ExpectedAnswers.From(tally.Facts, data, options).GrossMarginByArticleGroup,
+            ExpectedAnswers.Margins(stored, article => documents.ArticleGroups[article]),
+            problems);
         return problems;
     }
 
@@ -343,6 +348,25 @@ internal static class SimulationChecks
         Compare("purchases and PDV", expected.Purchases, actual.Purchases, f => $"{f.Date:yyyy-MM} {f.Supplier} {f.Article}", f => (f.Net, f.Vat));
         Compare("stock quantity and value", expected.Stock, actual.Stock, f => $"{f.Warehouse} {f.Article}", f => (f.Quantity, f.Value));
         Compare("documents", expected.Documents, actual.Documents, f => f.Key, f => (f.Value, 0m));
+    }
+
+    /// <summary>The margins written to expected-answers.json against those of the stored documents in the articles' stored groups.</summary>
+    internal static void CompareMargins(IReadOnlyList<GroupMargin> expected, IReadOnlyList<GroupMargin> actual, List<string> problems)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(actual);
+
+        static string Describe(GroupMargin? margin) => margin is null ? "nothing" : $"'{margin.Group}' {margin.Revenue} - {margin.Cost} = {margin.Margin}";
+
+        var (want, have) = (expected.ToDictionary(margin => margin.Code, StringComparer.Ordinal), actual.ToDictionary(margin => margin.Code, StringComparer.Ordinal));
+        foreach (var code in want.Keys.Union(have.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal))
+        {
+            var (tally, database) = (want.GetValueOrDefault(code), have.GetValueOrDefault(code));
+            if (tally != database)
+            {
+                problems.Add($"Margin of article group {code}: expected {Describe(tally)}, the database has {Describe(database)}.");
+            }
+        }
     }
 
     private static bool SameLines(

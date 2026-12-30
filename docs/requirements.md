@@ -46,6 +46,7 @@ When a requirement changes, update it here and in the thesis, and note the reaso
 | FR-MD-02 | The system shall allow users to create, edit and search business partners (customers and suppliers). | High | Implemented |
 | FR-MD-03 | The system shall validate the format of a business partner's tax identification number (JIB). | Medium | Implemented |
 | FR-MD-04 | The system shall allow users to manage articles and units of measure. | High | Implemented |
+| FR-MD-05 | The system shall allow users to manage article groups and shall assign every article to one group. | Medium | Implemented |
 
 ### Sales
 

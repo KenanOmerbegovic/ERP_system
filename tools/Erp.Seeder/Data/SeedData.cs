@@ -11,6 +11,7 @@ internal sealed record SeedData(
     UserSeed Administrator,
     IReadOnlyList<RoleSeed> Roles,
     IReadOnlyList<UnitSeed> Units,
+    IReadOnlyList<ArticleGroupSeed> ArticleGroups,
     IReadOnlyList<PartnerSeed> Partners,
     IReadOnlyList<ArticleSeed> Articles,
     IReadOnlyList<WarehouseSeed> Warehouses,
@@ -44,6 +45,9 @@ internal sealed record PartnerSeed(
     bool IsSupplier,
     bool IsActive);
 
+internal sealed record ArticleGroupSeed(string Code, string Name);
+
+/// <param name="Group">The name of one of <see cref="SeedData.ArticleGroups"/>.</param>
 internal sealed record ArticleSeed(string Code, string Name, ArticleType Type, TrackingType Tracking, string UnitCode, bool IsActive, string? DefaultVatCode = null, string Group = "");
 
 internal sealed record WarehouseSeed(string Code, string Name);

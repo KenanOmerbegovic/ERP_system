@@ -21,6 +21,7 @@ class "core" as core {
   companies
   business_partners
   articles
+  article_groups
   units_of_measure
   vat_rates
   outbox_messages
